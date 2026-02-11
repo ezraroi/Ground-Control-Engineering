@@ -1,0 +1,69 @@
+# rulepacks/safe_releases.yaml
+# Safe Releases - Progressive delivery and deployment safety
+
+id: safe_releases
+name: Safe Releases
+description: |
+  Checks release-safety signals that reduce blast radius: progressive delivery, gradual traffic shifting, and clear rollback paths
+pillarId: delivery_confidence
+weight: 100
+
+# V2: Display metadata for Cores gallery (optional - falls back to pillar icon if not set)
+icon: rocket
+rationale: Progressive delivery limits blast radius and shortens recovery time when something goes wrong.
+
+# Note: achievementType derived from check windowType (STATIC → CORE)
+
+# Rulepack requires GitOps telemetry (K8s manifests) to be collected
+applicableWhen:
+  contextKey: gitops
+
+badge:
+  type: GATEKEEPER
+  baseline: PASS
+
+rules:
+  - ruleId: canary_deployment_enabled
+    name: Progressive rollout is enabled (canary)
+    checkId: gitops_canary_deployment
+    params:
+      contextKey: gitops
+    threshold:
+      field: hasCanary
+      operator: equals
+      value: true
+    implication: |
+      All-at-once rollouts expose the full user base to the new version immediately. 
+      Progressive rollouts limit blast radius and provide a controlled rollback path.
+    remediation: |
+      Adopt a canary rollout strategy (e.g., Argo Rollouts). Define progressive steps and a rollback 
+      trigger tied to health signals (error rate, latency, saturation).
+    impact: HIGH
+    effort: MODERATE
+    missingSignalText: GitOps context not available—connect manifests to evaluate release strategy.
+    tags:
+      - safer-deploys
+
+  - ruleId: image_tag_based
+    name: Release-oriented image tags (semantic version)
+    checkId: gitops_image_tag_based
+    params:
+      contextKey: gitops
+      containerName: main
+    threshold:
+      field: isTagBased
+      operator: equals
+      value: true
+    implication: |
+      Commit-hash-only tags are hard to reason about during incidents and reviews. 
+      Release tags make audits and rollbacks faster because humans can quickly identify what’s running.
+    remediation: |
+      Tag images with a release version (e.g., v1.2.3).
+      For traceability, include the commit SHA as a label or secondary tag.
+      This keeps rollbacks predictable and investigations fast.
+    impact: HIGH
+    effort: MODERATE
+    missingSignalText: GitOps context not available—connect manifests to evaluate image tagging strategy.
+    tags:
+      - safer-deploys
+      - better-dx

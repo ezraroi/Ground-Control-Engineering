@@ -1,0 +1,55 @@
+{
+  "name": "ground-control",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A technical platform designed to foster engineering excellence through standardized measurement and coaching.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
+    "build:api": "npm run build --workspace=apps/api",
+    "build:web": "npm run build --workspace=apps/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace=apps/api",
+    "test:unit": "npm run test:unit --workspace=apps/api",
+    "test:integration": "npm run test:integration --workspace=apps/api",
+    "test:watch": "npm run test:watch --workspace=apps/api",
+    "db:generate": "npm run db:generate --workspace=apps/api",
+    "db:migrate": "npm run db:migrate --workspace=apps/api",
+    "db:push": "npm run db:push --workspace=apps/api",
+    "db:reset": "npm run db:reset --workspace=apps/api",
+    "db:studio": "npm run db:studio --workspace=apps/api",
+    "postinstall": "npm run build --workspace=packages/shared && npm run db:generate",
+    "clean": "rm -rf apps/*/dist apps/*/node_modules packages/*/dist packages/*/node_modules node_modules",
+    "generate:scans": "npx tsx scripts/generate-test-scans.ts",
+    "prepare": "husky",
+    "commitlint": "commitlint --from $CI_MERGE_REQUEST_DIFF_BASE_SHA --to HEAD"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "engineering-excellence",
+    "platform",
+    "gamification",
+    "devops"
+  ],
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@commitlint/cli": "^20.4.1",
+    "@commitlint/config-conventional": "^20.4.1",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/gitlab": "^13.3.0",
+    "concurrently": "^9.2.1",
+    "conventional-changelog-conventionalcommits": "^9.1.0",
+    "husky": "^9.1.7",
+    "semantic-release": "^24.2.9"
+  }
+}

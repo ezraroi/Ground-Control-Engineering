@@ -1,0 +1,56 @@
+# rulepacks/service_coupling.yaml
+# Service Coupling - Dependency analysis via DataDog APM
+
+id: service_coupling
+name: Service Coupling
+description: |
+  Analyzes runtime outbound dependencies using Datadog APM.
+  Fewer dependencies isn't the goal—deliberate boundaries with clear ownership are.
+pillarId: production_health
+weight: 80
+
+# V2: Display metadata for achievements shelf
+icon: link
+rationale: Loose coupling reduces cascade risk and makes failures easier to contain and recover from.
+
+# Note: achievementType derived from check windowType (STATIC → CORE)
+# Dependency count is structural/architectural — it changes with code deploys, not continuously.
+# Once coupling is reduced, it stays reduced. This is a foundation achievement, not a vitality signal.
+
+# Rulepack requires Datadog APM telemetry to be collected
+applicableWhen:
+  contextKey: datadog
+
+badge:
+  type: LADDER
+  baseline: NONE
+  # Thresholds: value <= gold → GOLD, etc. (lower = better)
+  # Value = direct outbound dependency count
+  thresholds:
+    gold: 3       # ≤3 direct dependencies (well-isolated)
+    silver: 5     # ≤5 direct dependencies (reasonable coupling)
+    bronze: 7     # ≤7 direct dependencies (acceptable)
+
+rules:
+  # Direct dependency count check
+  # Check outputs: observedValue.value = outbound dependency count
+  # Tier mapping happens in LadderEvaluator using badge.thresholds
+  - ruleId: direct_dependency_count
+    name: Direct outbound dependencies (runtime)
+    checkId: datadog_service_dependencies
+    implication: |
+      A high number of direct runtime dependencies increases coordination overhead and creates more ways for deploys to fail.
+      It can also increase cascade risk when a downstream dependency is degraded.
+    remediation: |
+      Reduce harmful coupling by making dependencies more intentional:
+        - Classify dependencies: critical-path vs optional, sync vs async
+        - Add timeouts, retries, and fallbacks; avoid blocking on non-critical calls
+        - Prefer async/event-driven flows where eventual consistency is acceptable
+        - Remove unused calls and tighten ownership boundaries (what this service owns vs consumes)
+        - Consider consolidation only when it improves ownership and reduces cross-team coordination—not just to lower the count
+    impact: HIGH
+    effort: SIGNIFICANT
+    missingSignalText: Telemetry not available—connect Datadog APM to evaluate runtime dependency signals.
+    tags:
+      - faster-recovery
+      - safer-deploys

@@ -1,0 +1,71 @@
+# rulepacks/resource_efficiency.yaml
+# Right-Sizing - K8s resource efficiency optimization (Operational Excellence pillar)
+
+id: resource_efficiency
+name: Right-Sizing
+description: |
+  Right-sizes Kubernetes CPU and memory requests by comparing P90 usage to configured requests.
+  Value = deviation from optimal efficiency zone (lower = better).
+  The goal is a safe buffer: avoid wasted capacity without increasing throttling or OOM risk.
+pillarId: cloud_native
+weight: 15
+
+# V2: Display metadata for achievements shelf
+icon: trending-down
+rationale: Right-sized requests improve cluster utilization while preserving reliability (fewer throttles, fewer OOM surprises).
+
+# Note: achievementType derived from check windowType (ROLLING → CIRCUIT)
+# Vitality thresholds - time-based grace period for coaching
+# Lowest urgency: requires planned work and deploy cycle
+vitalityThresholds:
+  degradingAfterHours: 72   # 3 days warning
+  downAfterHours: 168       # 7 days critical
+
+# Rulepack requires Datadog telemetry to be collected
+applicableWhen:
+  contextKey: datadog
+
+badge:
+  type: LADDER
+  baseline: BRONZE
+  # Thresholds: value <= gold → GOLD, etc. (lower = better)
+  # Value = composite efficiency deviation
+  # 0 = both CPU and memory in optimal zone
+  # 1-2 = minor deviation
+  # 3+ = significant deviation
+  thresholds:
+    gold: 0       # Both metrics in optimal zone
+    silver: 2     # Minor deviation from optimal
+    bronze: 4     # Larger deviation from optimal
+
+rules:
+  # Composite resource efficiency check
+  # Check outputs: observedValue.value = efficiency deviation
+  # Tier mapping happens in LadderEvaluator using badge.thresholds
+  - ruleId: resource_efficiency_composite
+    name: Resource efficiency (CPU + Memory)
+    checkId: resource_efficiency
+    params:
+      # Optimal efficiency ranges (% of request used)
+      # Being in range = good, outside range = deviation
+      cpuOptimalRange:
+        min: 50
+        max: 85
+      memoryOptimalRange:
+        min: 60
+        max: 90
+    implication: |
+      When requests don't match real usage, you either waste capacity or risk throttling and OOM kills.
+      Right-sizing keeps a safe margin while freeing up cluster resources.
+    remediation: |
+      Review P90 usage and adjust requests in small steps:
+        - Below optimal range: decrease requests (over-provisioned)
+        - Above optimal range: increase requests (under-provisioned)
+      Re-check after the next rollout to confirm the new steady state.
+    impact: MEDIUM
+    effort: SMALL
+    missingSignalText: |
+      Telemetry not available—connect Datadog to evaluate resource efficiency. 
+      Needs: kubernetes.cpu.requests, kubernetes.cpu.usage.total, kubernetes.memory.requests, kubernetes.memory.working_set.
+    tags:
+      - cost-efficiency

@@ -1,0 +1,69 @@
+# rulepacks/ci_stability.yaml
+# Reliable CI - Pipeline reliability rulepack (Operational Excellence pillar)
+#
+# Note: achievementType is DERIVED from check windowType (ROLLING → CIRCUIT)
+# The VitalityEvaluator tracks NOMINAL/DEGRADING/DOWN state over historical results.
+
+id: ci_stability
+name: Reliable CI
+description: |
+  Tracks first-try pass consistency across recent merges. The clean rate reflects how often changes 
+  land cleanly without retries—an indicator of test reliability and CI health.
+pillarId: delivery_confidence
+weight: 80
+
+# V2: Display metadata for achievements shelf
+icon: check-circle
+rationale: |
+  Reliable CI keeps delivery predictable: fewer reruns, faster merges, and higher confidence during incidents.
+
+# achievementType: DERIVED from check windowType (ROLLING → CIRCUIT)
+# No need to declare - system derives it automatically.
+
+# Vitality thresholds - time-based grace period for coaching
+# Medium urgency: flaky CI blocks team delivery
+vitalityThresholds:
+  degradingAfterHours: 24   # 1 day warning
+  downAfterHours: 72        # 3 days critical
+
+# Rulepack requires CI telemetry to be collected
+applicableWhen:
+  contextKey: ci
+
+badge:
+  type: GATEKEEPER
+  baseline: PASS
+  # GATEKEEPER badges are binary: PASS (threshold met) or FAIL (below threshold)
+  # The check has ROLLING windowType, so achievementType will be CIRCUIT (must maintain)
+
+rules:
+  # Primary CI stability rule - clean merge rate
+  - ruleId: change_stability_rate
+    name: First-try pass rate (clean merges)
+    checkId: ci_change_stability
+    # A "clean" merge = pipeline success AND no retried jobs
+    # TRUTH vs MEANING: Check returns cleanRate, threshold below judges PASS/FAIL
+    threshold:
+      field: cleanRate
+      operator: gte
+      value: 0.9
+    implication: |
+      When tests need retries to pass, the feedback loop becomes unreliable. Teams lose confidence
+      in what green means, lead time increases, and incident recovery slows down.
+    remediation: |
+      Reduce flakiness by isolating the cause first:
+        - Confirm whether failures correlate with specific tests or runner/infrastructure conditions
+        - Fix common test causes: race conditions, shared state, time-based assertions
+        - Mock or stabilize external dependencies (network, DB, third-party services)
+        - Add deterministic test setup/teardown
+      Use GitLab test reports to find the jobs that fail intermittently and start there.
+    impact: HIGH
+    effort: MODERATE
+    missingSignalText: |
+      CI telemetry not available—connect GitLab to evaluate merge reliability. 
+      Needs access to merged MRs and pipeline job results.
+    tags:
+      - change-confidence
+      - faster-delivery
+    # V9: Rule-level links (specific resources for fixing flaky tests)
+    # These appear in the BriefDrawer Resources section BEFORE any rulepack-level links

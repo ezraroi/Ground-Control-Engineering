@@ -1,0 +1,143 @@
+// prisma/schema.prisma
+// Ground Control Database Schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Group entity - unified table for teams and groups from Backstage
+// Teams own services, Groups contain teams (org hierarchy)
+// NOTE: No FK constraints - this is a cache/mirror of Backstage data
+model Group {
+  id          String   @id // Simplified name: "team-name" (no "group:default/" prefix)
+  kindType    String   // "TEAM" | "GROUP"
+  displayName String   // Human-readable name (from spec.profile.displayName or metadata.title)
+  parentId    String?  // Parent group ref (just a string, no FK)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([kindType, isActive])
+  @@index([parentId])
+}
+
+// Service entity - mirrors Backstage Component (type=service)
+// NOTE: ownerTeamId/ownerGroupId are plain strings (no FK) - Backstage is source of truth
+model Service {
+  id          String   @id // Simplified name: "service-name" (no "component:default/" prefix)
+  displayName String   // Human-readable name (from metadata.title or metadata.name)
+  namespace   String   @default("default")
+  description String?
+
+  // Ownership (plain strings for fast GROUP BY, no FK constraints)
+  ownerTeamId  String  // Group.id where kindType=TEAM
+  ownerGroupId String? // Group.id where kindType=GROUP (team's parent)
+
+  // Catalog metadata
+  systemRef String? // Backstage system ref: "system:default/system-name"
+  repoRef   String? // Backstage repository ref: "repository:default/repo-name"
+  lifecycle String? // "production" | "experimental" | "deprecated"
+  language  String? // Extracted from labels: "Node" | "Go" | "Python" | etc.
+
+  // Collector routing hints (JSONB)
+  serviceMetadata Json? // { projectPath, projectId, k8sCluster }
+
+  // Status
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Scans for this service (FK kept - core relationship)
+  scans Scan[]
+
+  @@index([ownerTeamId])
+  @@index([ownerGroupId])
+  @@index([isActive])
+  @@index([lifecycle])
+  @@index([ownerTeamId, isActive])
+  @@index([ownerGroupId, isActive])
+}
+
+// Scan entity - immutable evaluation snapshot
+model Scan {
+  id                 String   @id @default(uuid())
+  serviceId          String
+  serviceDisplayName String   // Denormalized from Service.displayName
+  service            Service  @relation(fields: [serviceId], references: [id])
+  createdAt          DateTime @default(now())
+
+  // Ownership at scan time (for historical attribution)
+  teamIdAtScan  String?
+  groupIdAtScan String?
+  isActiveAtScan Boolean @default(true)
+
+  // Query-optimized columns (avoid parsing JSON for leaderboards)
+  globalScore  Int
+  pillarScores Json   // Record<pillarId, number>
+  readinessStatus String // "FLIGHT_READY" | "PRE_FLIGHT" | "TELEMETRY_MISSING"
+
+  // V2: Achievement metrics (query-optimized)
+  coreCount            Int?     // Count of earned Cores (permanent badges)
+  circuitCount         Int?     // Count of nominal Circuits (windowed badges with baselineMet)
+  riskLevel            String?  // "NOMINAL" | "WATCHLIST" | "HOLD"
+  isClosestWin         Boolean  @default(false) // True if 1 step from FLIGHT_READY
+  failingRequiredCount Int      @default(0)     // Count of failing required rulepacks
+
+  // Full immutable snapshot (EvaluationSnapshot)
+  data Json
+
+  @@index([serviceId, createdAt(sort: Desc)])    // Per-service: history, vitality, latest
+  @@index([teamIdAtScan, createdAt(sort: Desc)]) // Per-team: team momentum
+  @@index([createdAt(sort: Desc)])                // Org-wide: momentum, deltas
+}
+
+// ServiceState entity - Ground Control's current truth about a service
+// Updated at the end of each scan. Single row per service.
+// Aggregators read from this table — no DISTINCT ON needed.
+// Separation: Service = "What Backstage tells us", ServiceState = "What GC knows now"
+model ServiceState {
+  serviceId            String   @id // Same as Service.id
+
+  // Readiness (the answer to "can you fly?")
+  readinessStatus      String   // "FLIGHT_READY" | "PRE_FLIGHT" | "TELEMETRY_MISSING"
+  pillarReadiness      Json     // Record<pillarId, ReadinessStatus>
+  pillarScores         Json     // Record<pillarId, number>
+  globalScore          Int      @default(0)
+
+  // Signal coverage (the answer to "how much can we see?")
+  signalCoveragePct    Int      @default(0) // 0-100: evaluable required / total required
+  blockedRulepackIds   Json     @default("[]") // which required rulepacks are BLOCKED
+
+  // Achievement metrics
+  coreCount            Int      @default(0)
+  circuitCount         Int      @default(0)
+
+  // Risk
+  riskLevel            String   @default("NOMINAL") // "NOMINAL" | "WATCHLIST" | "HOLD"
+
+  // Coaching metrics
+  isClosestWin         Boolean  @default(false)
+  failingRequiredCount Int      @default(0)
+
+  // Freshness
+  lastEvaluatedAt      DateTime // When the latest scan completed
+  latestScanId         String   // FK to Scan for drilldown to full snapshot
+
+  // Ownership snapshot (denormalized for fast aggregation)
+  teamId               String   // Current owning team
+  groupId              String?  // Current owning group
+
+  updatedAt            DateTime @updatedAt
+
+  @@index([readinessStatus])
+  @@index([riskLevel])
+  @@index([teamId, lastEvaluatedAt(sort: Desc)]) // Team+freshness: team console queries
+  @@index([groupId])
+  @@index([lastEvaluatedAt])
+  @@index([teamId, readinessStatus])
+}

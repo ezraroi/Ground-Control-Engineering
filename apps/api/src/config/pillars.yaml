@@ -1,0 +1,23 @@
+# pillars.yaml
+# Ground Control Pillar Definitions
+#
+# Note: Readiness requirements (baseline) are declared on each rulepack's badge config,
+# not here. Pillars define organizational grouping only.
+# Display order is determined by array position (no explicit order field needed).
+
+pillars:
+  - id: production_health
+    name: Production Health
+    description: Reliable runtime, fast recovery, and confidence that services stay healthy in production.
+
+  - id: delivery_confidence
+    name: Delivery Confidence
+    description: Safe releases, stable CI, strong test coverage, and fast pipelines — so shipping never feels like a gamble.
+
+  - id: cloud_native
+    name: Cloud Native
+    description: Cloud-native infrastructure patterns that enable safe configuration, predictable scaling, and efficient resource usage.
+
+  - id: ai_development_readiness
+    name: AI Development Readiness
+    description: Repo context that enables consistent, reviewable AI-assisted development.

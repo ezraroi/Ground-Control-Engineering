@@ -1,0 +1,139 @@
+# rulepacks/cloud_native.yaml
+# Cloud Native - 12-Factor App principles and multi-region readiness
+
+id: cloud_native
+name: Cloud Native
+description: |
+  Checks cloud-native readiness signals that support safe configuration changes and multi-region 
+  deployment—without rebuilding or redeploying for every environment tweak.
+pillarId: cloud_native
+weight: 100
+
+# V2: Display metadata for Cores gallery
+icon: cloud
+rationale: |
+  Cloud-native patterns reduce operational friction: easier configuration, safer rollouts, and predictable scaling across regions.
+
+# Note: achievementType derived from check windowType (STATIC → CORE)
+
+# Rulepack requires GitOps telemetry (K8s manifests) to be collected
+applicableWhen:
+  contextKey: gitops
+
+badge:
+  type: GATEKEEPER
+  baseline: PASS
+
+rules:
+  # 12-Factor III (Config) + IV (Backing Services)
+  - ruleId: externalized_config
+    name: Configuration is externalized (ConfigMaps/Secrets)
+    checkId: gitops_configmap_used
+    params:
+      contextKey: gitops
+      acceptSecrets: true
+    threshold:
+      field: hasExternalizedConfig
+      operator: equals
+      value: true
+    implication: |
+      Hardcoded environment values make deployments less portable and slow down routine changes (endpoints, flags, broker addresses).
+      That increases risk because a config tweak requires a code rollout—slower and harder to revert.
+    remediation: |
+      Move environment-specific values into ConfigMaps (and Secrets when needed). 
+      Inject them via envFrom or valueFrom so config changes don’t require rebuilds.
+    impact: HIGH
+    effort: MODERATE
+    blocking: false
+    missingSignalText: GitOps context not available—connect manifests to evaluate configuration signals.
+    tags:
+      - safer-deploys
+      - faster-recovery
+
+  # 12-Factor IX (Disposability) - Health Probes
+  - ruleId: health_probes
+    name: Liveness & readiness probes are defined
+    checkId: gitops_probes_configured
+    params:
+      contextKey: gitops
+      requireLiveness: true
+      requireReadiness: true
+    threshold:
+      field: missingProbes.length
+      operator: equals
+      value: 0
+    implication: |
+      Without readiness/liveness probes, Kubernetes can route traffic to unhealthy pods and recovery takes longer.
+      Probes turn recovery into an automated, predictable behavior.
+    remediation: |
+      Add `readinessProbe` and `livenessProbe` to the container spec. Choose HTTP/TCP/exec based on the service, 
+      and ensure readiness reflects real dependency readiness (not just ‘process is up’).
+    impact: HIGH
+    effort: SMALL
+    missingSignalText: GitOps context not available—connect manifests to evaluate probe signals.
+    tags:
+      - faster-recovery
+      - safer-deploys
+
+  # K8s resource scheduling contract
+  - ruleId: requests_configured
+    name: CPU & memory requests are defined
+    checkId: k8s_requests_configured
+    params:
+      contextKey: gitops
+      requireCpu: true
+      requireMemory: true
+      containerSelector: main
+      workloadKinds:
+        - Deployment
+        - Rollout
+    threshold:
+      field: missingResources.length
+      operator: equals
+      value: 0
+    implication: |
+      Requests are the baseline contract for scheduling and autoscaling.
+      Without them, pods compete opportunistically for resources,
+      which increases the chance of throttling and OOM kills during contention.
+    remediation: |
+      Add CPU and memory requests to the workload manifest. Start conservative, then tune with real usage:
+      ```yaml
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "128Mi"
+      ```
+      After rollout, use observed usage to right-size requests.
+    impact: HIGH
+    effort: SMALL
+    missingSignalText: |
+      GitOps context not available—connect manifests to evaluate resource request configuration.
+      Needs access to workload manifests in the repository
+    tags:
+      - safer-deploys
+
+  # 12-Factor VIII (Concurrency) - Autoscaling
+  # Non-blocking: optional recommendation (many services have constant traffic)
+  - ruleId: hpa_configured
+    name: Autoscaling is configured (HPA/KEDA)
+    checkId: gitops_hpa_configured
+    params:
+      contextKey: gitops
+    threshold:
+      field: hasAutoscaler
+      operator: equals
+      value: true
+    implication: |
+      Without autoscaling, the service relies on manual capacity decisions. 
+      That can cause saturation during spikes or wasted capacity during quiet periods. 
+      Autoscaling makes capacity a controlled, measurable policy.
+    remediation: |
+      Add an HPA targeting the Deployment/Rollout with sensible bounds (minReplicas, maxReplicas) and a metric. 
+      For CPU-based scaling, start around 70% target utilization and tune with real load. 
+      Use KEDA when scaling should follow events or custom metrics.
+    impact: MEDIUM
+    effort: SIGNIFICANT
+    blocking: false
+    missingSignalText: GitOps context not available—connect manifests to evaluate autoscaling signals.
+    tags:
+      - cost-efficiency

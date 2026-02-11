@@ -1,0 +1,55 @@
+# spotlights.yaml
+# Organizational focus overlays that bias upgrade recommendations
+#
+# Spotlights provide an org-level focus overlay by biasing the recommender score
+# and decorating recommendations with an "Org Focus" badge.
+#
+# Only 0 or 1 spotlight may be enabled at a time.
+# All fields are required except `ui` (optional display metadata).
+
+version: 1
+
+spotlights:
+  # Example spotlight - disabled by default
+  # Uncomment and modify to enable a security-focused spotlight
+  - id: secure-perimeter
+    title: "Secure the Perimeter"
+    description: "Prioritize production stability and safer releases across the fleet."
+    why: |
+      Without production stability safeguards, hotfix incidents cascade
+      and recovery time grows. Teams that ship without canary or rollback
+      absorb risk that is preventable with small, proven upgrades.
+    enabled: true
+    multiplier: 1.7
+    matchAny:
+      # Match by pillar - any candidate in these pillars gets boosted
+      pillarIds:
+        - production_health
+      # Match by rulepack - any candidate in these rulepacks gets boosted
+      rulepackIds:
+        - safety_net
+        - safe_releases
+      # Match by tags - any candidate with these tags gets boosted
+      tags:
+        - faster-recovery
+        - safer-deploys
+    ui:
+      badgeText: "Org Focus"
+      badgeIcon: "shield"
+
+  # Example: Cloud-native adoption initiative
+  - id: cloud-native-ready
+    title: "Cloud Native Ready"
+    description: "Prioritize cloud-native patterns and configuration best practices."
+    enabled: false
+    multiplier: 1.5
+    matchAny:
+      pillarIds:
+        - cloud_native
+      rulepackIds:
+        - cloud_native
+      tags:
+        - safer-deploys
+    ui:
+      badgeText: "Initiative"
+      badgeIcon: "cloud"
