@@ -1,0 +1,120 @@
+# rulepacks/ai_development_readiness.yaml
+# AI Development Readiness - Context for AI-assisted development
+#
+# Note: achievementType is DERIVED from check windowType (STATIC → CORE)
+# All checks in this rulepack use STATIC windowType.
+
+id: ai_development_readiness
+name: AI Development Readiness
+description: |
+  Checks that the repository provides the minimum context needed for safe, consistent 
+  AI-assisted development—so tools can navigate the service, follow conventions, and avoid incorrect assumptions.
+pillarId: ai_development_readiness
+weight: 100
+
+# V2: Display metadata for Cores gallery
+icon: brain
+rationale: Clear repo context reduces wrong assumptions and makes AI assistance predictable, reviewable, and aligned with the team's way of working.
+
+# achievementType: DERIVED from check windowType (STATIC → CORE)
+# No need to declare - system derives it automatically.
+
+# Rulepack requires Git telemetry (repository access) to be collected
+applicableWhen:
+  contextKey: git
+
+badge:
+  type: GATEKEEPER
+  baseline: PASS
+
+rules:
+  # Must: README exists
+  - ruleId: readme_exists
+    name: Service README is present
+    checkId: file_existence
+    params:
+      path: README.md
+      contextKey: git
+    # TRUTH vs MEANING: Check measures {exists: boolean}, threshold judges PASS/FAIL
+    threshold:
+      field: exists
+      operator: equals
+      value: true
+    implication: |
+      Without a README, both humans and AI lack a shared description of what this service is for. 
+      That increases incorrect assumptions and low-quality changes.
+    remediation: |
+      Add a README.md at the repo root. Include a short 'what/why' and at least one clear section such as: 
+      Role, Responsibility, Purpose, or Overview. Keep it practical and reviewable.
+    impact: HIGH
+    effort: SMALL
+    missingSignalText: Git context not available—connect the repository to evaluate documentation signals.
+    tags:
+      - better-dx
+      - change-confidence
+
+  # Must: README has structured sections
+  - ruleId: readme_has_structure
+    name: README includes a clear 'what it does' section
+    checkId: file_content_match
+    params:
+      contextKey: git
+      contentKey: readme
+      patterns:
+        - "## Role"
+        - "## Description"
+        - "## Responsibility"
+        - "## Purpose"
+        - "## Overview"
+      minMatches: 1
+      caseSensitive: false
+    # TRUTH vs MEANING: Check measures {matchCount: number}, threshold judges PASS/FAIL
+    threshold:
+      field: matchCount
+      operator: gte
+      value: 1
+    implication: |
+      When the README doesn't clearly state the service's role and responsibilities, reviewers (and AI tools) infer intent from code.
+      That increases review time and the chance of incorrect changes.
+    remediation: |
+      Add one explicit section that answers: What does this service do? What does it own? 
+      What does it not own? A simple 'Role' or 'Responsibility' section is enough.
+    impact: HIGH
+    effort: SMALL
+    missingSignalText: Git context not available—connect the repository to evaluate README content.
+    tags:
+      - better-dx
+
+  # Should: AI IDE configuration exists
+  - ruleId: ai_ide_config_exists
+    name: AI coding guidance is defined (Cursor/Copilot/Agents)
+    checkId: any_file_exists
+    blocking: true
+    params:
+      contextKey: git
+      paths:
+        - ".cursor"
+        - ".cursorrules"
+        - ".cursor/rules"
+        - ".github/copilot-instructions.md"
+        - "AGENTS.md"
+    # TRUTH vs MEANING: Check measures {matchedFiles: string[]}, threshold judges PASS/FAIL
+    threshold:
+      field: matchedFiles.length
+      operator: gt
+      value: 0
+    implication: |
+      Without repo-level AI guidance, AI-assisted changes tend to be generic and inconsistent 
+      with local conventions. That creates extra review load and increases drift from the intended architecture.
+    remediation: |
+      Add a lightweight AI guidance file so the team gets consistent output. Choose one:
+      - Cursor: .cursor/ or .cursorrules
+      - Copilot: .github/copilot-instructions.md
+      - General: AGENTS.md
+      Keep it short: conventions, architecture boundaries, and 'how we review changes'.
+    impact: HIGH
+    effort: SMALL
+    missingSignalText: Git context not available—connect the repository to evaluate AI guidance files.
+    tags:
+      - better-dx
+      - change-confidence

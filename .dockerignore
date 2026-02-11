@@ -1,0 +1,10 @@
+# .dockerignore
+node_modules
+**/node_modules
+**/dist
+.git
+.npm
+*.md
+.env*
+.cursor
+.vscode

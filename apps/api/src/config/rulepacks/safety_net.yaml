@@ -1,0 +1,62 @@
+# rulepacks/safety_net.yaml
+# Safety Net - Crash-free runtime rulepack (Production Health pillar)
+
+id: safety_net
+name: Safety Net
+description: |
+  Verifies crash-free runtime over a rolling 24-hour window.
+  Value = total crash events (restarts + OOM kills + crash loops).
+  Any crash event fails the badge—crashes are binary, not graduated.
+pillarId: production_health
+weight: 100
+
+# V2: Display metadata for achievements shelf
+icon: shield
+rationale: |
+  Crash-free runtime protects users and keeps recovery predictable.
+  Each crash is a moment of uncertainty for the team and degraded experience for users.
+
+# Note: achievementType derived from check windowType (ROLLING → CIRCUIT)
+
+# Rulepack requires Datadog telemetry to be collected
+applicableWhen:
+  contextKey: datadog
+
+vitalityThresholds:
+  degradingAfterHours: 0    # Crashes are user-impacting NOW. No grace period.
+  downAfterHours: 72         # 3 days unaddressed = persistent problem
+
+badge:
+  type: GATEKEEPER
+  baseline: PASS
+
+rules:
+  # Primary runtime stability rule - composite crash check
+  # Check outputs: observedValue.totalCrashes
+  # GATEKEEPER: threshold determines PASS (zero crashes) or FAIL (any crash)
+  - ruleId: runtime_stability_24h
+    name: Crash-free runtime (last 24h)
+    checkId: runtime_stability
+    params:
+      windowHours: 24
+      containerFilter: main
+    threshold:
+      field: totalCrashes
+      operator: equals
+      value: 0
+    implication: |
+      Restarts, OOM kills, and CrashLoopBackOff reduce reliability and degrade user experience. 
+      Crash events in the last 24h indicate the service is operating without sufficient safety margin.
+    remediation: |
+      Start with the crash signature:
+        - Check pod logs and termination reason (OOMKill vs crash)
+        - Validate memory limits/requests and recent config changes
+        - Correlate crash start time with the most recent rollout
+        - Use APM/metrics to link crashes to endpoints, error spikes, or resource pressure
+    impact: HIGH
+    effort: MODERATE
+    missingSignalText: |
+      Telemetry not available—connect Datadog to evaluate runtime stability signals. 
+      Needs: restarts + termination/waiting state metrics.
+    tags:
+      - faster-recovery

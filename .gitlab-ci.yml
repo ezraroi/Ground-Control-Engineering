@@ -1,0 +1,139 @@
+# .gitlab-ci.yml
+# Ground Control — CI/CD Pipeline
+
+image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/base-images/languages/node:22
+
+variables:
+  AF_SERVICE: $CI_PROJECT_NAME
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+include:
+  - project: 'fe/fe-ci'
+    ref: master
+    file: '/ci/containerize.yml'
+
+# ── Prevent duplicate pipelines (MR open + branch push) ──────────────────────
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - validate
+  - test
+  - build
+  - containerize
+  - release
+
+# ── Global cache: npm download-cache keyed on lockfile ────────────────────────
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+# ── Reusable setup ───────────────────────────────────────────────────────────
+.node-setup:
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+
+# ═════════════════════════════════════════════════════════════════════════════
+# VALIDATE
+# ═════════════════════════════════════════════════════════════════════════════
+
+commitlint:
+  stage: validate
+  variables:
+    GIT_DEPTH: 0  # Full clone — commitlint needs the MR base commit
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+  script:
+    - npm run commitlint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+lint:
+  extends: .node-setup
+  stage: validate
+  script:
+    - npm run lint
+
+typecheck:
+  extends: .node-setup
+  stage: validate
+  script:
+    - npm run typecheck
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TEST
+# ═════════════════════════════════════════════════════════════════════════════
+
+test:unit:
+  extends: .node-setup
+  stage: test
+  script:
+    - npm run test:unit
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: apps/api/test-results/unit.xml
+    expire_in: 30 days
+
+test:integration:
+  stage: test
+  services:
+    - name: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/remote/dockerhub/library/docker:24.0.6-dind
+      alias: docker
+  variables:
+    # DinD config — TLS disabled (internal CI network)
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_TLS_VERIFY: ""
+    DOCKER_CERT_PATH: ""
+    # Testcontainers: containers live inside DinD, reachable via "docker" hostname
+    TESTCONTAINERS_HOST_OVERRIDE: "docker"
+    TESTCONTAINERS_RYUK_DISABLED: "true"
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+    # Tell testcontainers where the DinD daemon is (avoids needing docker CLI)
+    - printf "docker.host=tcp://docker:2375\ndocker.tls.verify=0\n" > ~/.testcontainers.properties
+  script:
+    - npm run test:integration
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: apps/api/test-results/integration.xml
+    expire_in: 30 days
+
+# ═════════════════════════════════════════════════════════════════════════════
+# BUILD
+# ═════════════════════════════════════════════════════════════════════════════
+
+build:
+  extends: .node-setup
+  stage: build
+  script:
+    - npm run build
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CONTAINERIZE  (inherited from fe/fe-ci include)
+# ═════════════════════════════════════════════════════════════════════════════
+# containerize:app is defined by the included ci/containerize.yml template.
+# Builds apps/api/Dockerfile, pushes to ECR with SHA / tag / "latest".
+# Template controls its own rules (default branch + tags).
+
+# ═════════════════════════════════════════════════════════════════════════════
+# RELEASE  (automated versioning — main branch only)
+# ═════════════════════════════════════════════════════════════════════════════
+
+release:
+  extends: .node-setup
+  stage: release
+  script:
+    - npx semantic-release
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

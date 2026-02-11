@@ -1,0 +1,30 @@
+---
+description: Visual consistency rules for recommendation types, achievement badges, and color system.
+alwaysApply: true
+---
+
+## Recommendation Type Visuals — Single Source of Truth
+
+When working with upgrade recommendation types (PROTECT_VITALITY, UNBLOCK_TELEMETRY, REACH_BASELINE, REDUCE_FRICTION, OPTIMIZE):
+
+1. **Never create local TYPE_CONFIG for recommendation types.** Always import from `@/lib/recommendation-visuals`.
+2. **Never use raw Tailwind colors for recommendation types** (e.g., `emerald-500`, `orange-500`, `blue-500`, `purple-500`). Use `--gc-rec-*` CSS variables defined in `apps/web/src/index.css`.
+3. **The canonical config is `RECOMMENDATION_TYPE_CONFIG`** in `apps/web/src/lib/recommendation-visuals.ts`. It provides `icon`, `textColor`, `bgColor`, and `borderColor` for each UpgradeType.
+
+## Achievement Type Visibility
+
+4. **Achievement type (Core/Circuit) must be visible** wherever upgrade recommendations are shown — including alternatives, cards, and briefs. Use the shared `AchievementBadge` component from `@/components/shared/AchievementBadge`.
+5. **Never define a local AchievementBadge.** The shared component in `apps/web/src/components/shared/AchievementBadge.tsx` is the single source.
+
+## Impact/Effort Display
+
+6. **Impact and effort display** uses `IMPACT_CONFIG` and `EFFORT_CONFIG` from `@/lib/impact-effort`. Same single-source pattern — never define local impact/effort badge maps.
+
+## Color System Layers
+
+Ground Control uses a three-layer semantic color model:
+- **Layer 1 (State):** `--gc-flight-ready`, `--gc-preflight`, `--gc-telemetry-missing`, `--gc-nominal`, `--gc-degrading`, `--gc-down`
+- **Layer 2 (Achievement):** Core = sky, Circuit = violet (via AchievementBadge component)
+- **Layer 3 (Recommendation):** `--gc-rec-vitality`, `--gc-rec-telemetry`, `--gc-rec-baseline`, `--gc-rec-friction`, `--gc-rec-optimize`
+
+Non-urgent recommendation colors (friction, optimize) must not use teal, amber, red, or gray — those are reserved for state communication.

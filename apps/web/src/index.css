@@ -1,0 +1,320 @@
+/* apps/web/src/index.css */
+/* Ground Control V2 - Mission Control Dark Theme */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap')
+layer(base);
+
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  @media (width >= --theme(--breakpoint-sm)) {
+    max-width: none;
+  }
+  @media (width >= 1400px) {
+    max-width: 1400px;
+  }
+}
+
+@theme {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-gc-success: hsl(var(--gc-success));
+  --color-gc-warning: hsl(var(--gc-warning));
+  --color-gc-danger: hsl(var(--gc-danger));
+  --color-gc-neutral: hsl(var(--gc-neutral));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/*
+  Border color override: our base layer sets `@apply border-border` on all
+  elements which maps to hsl(var(--border)). This block ensures any elements
+  added after our base layer also get the correct default.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border, currentcolor);
+  }
+}
+
+@utility circuit-breathing {
+  /* NOMINAL: Gentle breathing pulse (3s cycle) - "alive, humming, healthy" */
+  animation: circuit-breathing var(--circuit-breathing-duration) ease-in-out
+    infinite;
+
+  /* Reduced motion: disable circuit animations */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 1;
+    box-shadow: 0 0 4px hsl(var(--gc-nominal-glow) / 0.5);
+  }
+}
+@utility circuit-fading {
+  /* DEGRADING: Slow fade in/out (2s cycle) - "losing power, fading" */
+  animation: circuit-fading var(--circuit-fading-duration) ease-in-out infinite;
+
+  /* Reduced motion: disable circuit animations */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.65;
+    box-shadow: 0 0 3px hsl(var(--gc-degrading-glow) / 0.2);
+  }
+}
+@utility circuit-static {
+  /* DOWN: Static, no animation - "offline, needs restoration" */
+  opacity: 0.9;
+
+  /* Reduced motion: disable circuit animations */
+}
+@utility core-earned-glow {
+  /* Earned glow — subtle teal aura around lit-up core icons */
+  filter: drop-shadow(0 0 4px hsl(var(--gc-core-earned-glow) / 0.3));
+
+  /* Reduced motion: disable core animations */
+  @media (prefers-reduced-motion: reduce) {
+    filter: drop-shadow(0 0 3px hsl(var(--gc-core-earned-glow) / 0.25));
+  }
+}
+@utility core-light-up {
+  /* Light-up animation — plays once when a core is newly earned (Tier C celebration) */
+  animation: core-light-up 400ms ease-out;
+
+  /* Reduced motion: disable core animations */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Evidence Drawer slide-in */
+@utility drawer-enter {
+  transform: translateX(100%);
+}
+@utility drawer-enter-active {
+  transform: translateX(0);
+  transition: transform 200ms ease-out;
+}
+@utility drawer-exit {
+  transform: translateX(0);
+}
+@utility drawer-exit-active {
+  transform: translateX(100%);
+  transition: transform 150ms ease-in;
+}
+@utility blocker-pulse {
+  animation: blocker-pulse 1s ease-out;
+  border-radius: 0.5rem;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-color: hsl(var(--gc-preflight) / 0.1);
+  }
+}
+
+@layer base {
+  :root {
+    /* Mission Control Dark Theme */
+    --background: 220 20% 6%;
+    --foreground: 210 40% 96%;
+
+    --card: 220 18% 10%;
+    --card-foreground: 210 40% 96%;
+
+    --popover: 220 18% 8%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 173 58% 45%;
+    --primary-foreground: 220 20% 6%;
+
+    --secondary: 220 14% 18%;
+    --secondary-foreground: 210 40% 96%;
+
+    --muted: 220 14% 16%;
+    --muted-foreground: 220 10% 55%;
+
+    --accent: 220 14% 20%;
+    --accent-foreground: 210 40% 96%;
+
+    --destructive: 0 60% 45%;
+    --destructive-foreground: 210 40% 96%;
+
+    --border: 220 14% 18%;
+    --input: 220 14% 18%;
+    --ring: 173 58% 45%;
+
+    --radius: 0.5rem;
+
+    /* V2 Readiness Colors (Muted Brand Palette) */
+    --gc-flight-ready: 173 58% 45%;      /* Teal - ready */
+    --gc-preflight: 35 30% 45%;           /* Warm gray/amber - in progress */
+    --gc-telemetry-missing: 220 10% 50%;  /* Cool gray - blocked */
+    
+    /* Legacy compatibility */
+    --gc-success: 173 58% 45%;
+    --gc-warning: 35 30% 45%;
+    --gc-danger: 0 60% 45%;
+    --gc-neutral: 220 10% 55%;
+
+    /* Badge Tier Colors (LADDER badges) */
+    --gc-tier-gold: 45 80% 50%;        /* Gold - highest achievement */
+    --gc-tier-silver: 210 15% 65%;     /* Silver - mid-tier */
+    --gc-tier-bronze: 30 40% 45%;      /* Bronze - entry-level */
+    --gc-tier-not-met: 0 50% 50%;      /* Not met - below all tiers */
+    --gc-tier-pass: 173 58% 45%;       /* Pass - gatekeeper success (same as flight-ready) */
+
+    /* V4 Circuit State Colors — aligned with Cores visual family */
+    --gc-nominal: 173 58% 45%;              /* Brand teal — same as core-earned */
+    --gc-nominal-glow: 173 58% 45%;         /* Teal glow */
+    --gc-degrading: 38 50% 50%;             /* Muted amber — instrument warning */
+    --gc-degrading-glow: 38 50% 50%;        /* Amber glow */
+    --gc-down: 0 45% 48%;                   /* Muted red — offline, not alarming */
+
+    /* V3.1 Core State Colors (Cores Cluster) */
+    --gc-core-earned: var(--primary);       /* Brand color - earned */
+    --gc-core-earned-glow: 173 58% 45%;    /* Teal glow for earned badges */
+    --gc-core-pending: 220 9% 46%;          /* Muted gray - not earned */
+
+    /* Recommendation Type Colors — derived from state semantics where applicable */
+    --gc-rec-vitality: var(--gc-degrading);           /* Amber — Circuit health urgency */
+    --gc-rec-telemetry: var(--gc-telemetry-missing);   /* Gray — blocked signals */
+    --gc-rec-baseline: var(--gc-preflight);            /* Warm amber — pre-flight path */
+    --gc-rec-friction: 210 45% 55%;                    /* Calm blue — improvement */
+    --gc-rec-optimize: 260 30% 55%;                    /* Muted violet — optional */
+
+    /* V3.1 Animation Durations */
+    --circuit-breathing-duration: 3s;
+    --circuit-fading-duration: 2s;
+  }
+
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+/* V3.1 Circuit Animations (Cockpit Header) */
+@keyframes circuit-breathing {
+  0%, 100% {
+    opacity: 0.85;
+    box-shadow: 0 0 2px hsl(var(--gc-nominal-glow) / 0.4);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 6px hsl(var(--gc-nominal-glow) / 0.6);
+  }
+}
+
+@keyframes circuit-fading {
+  0%, 100% {
+    opacity: 0.5;
+    box-shadow: 0 0 4px hsl(var(--gc-degrading-glow) / 0.3);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 0 2px hsl(var(--gc-degrading-glow) / 0.15);
+  }
+}
+
+/* V4 Core Badge Animations (Cores Cluster) */
+@keyframes core-light-up {
+  0% {
+    opacity: 0.3;
+    filter: drop-shadow(0 0 0px hsl(var(--gc-core-earned-glow) / 0));
+    transform: scale(1);
+  }
+  60% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px hsl(var(--gc-core-earned-glow) / 0.5));
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px hsl(var(--gc-core-earned-glow) / 0.3));
+    transform: scale(1);
+  }
+}
+
+/* Blocker pulse animation for scroll-to-blockers (Flag 7) */
+@keyframes blocker-pulse {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: hsl(var(--gc-preflight) / 0.2); }
+}

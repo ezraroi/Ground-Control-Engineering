@@ -1,0 +1,166 @@
+# rulepacks/testing_readiness.yaml
+# Testing Readiness - Consolidated Sonic adoption and pipeline checks
+#
+# This rulepack combines what was previously sonic_adoption + sonic_pipelines.
+# It gates on git (not sonic) to push adoption, and evaluates pipeline config
+# for services that have adopted Sonic.
+
+id: testing_readiness
+name: Testing Readiness
+description: |
+  Verifies Sonic testing infrastructure is configured and properly integrated with CI.
+  Services must adopt Sonic (Service Mode) and configure the required pipeline includes
+  to ensure consistent, repeatable test execution on every change.
+pillarId: delivery_confidence
+weight: 70
+
+# V2: Display metadata for Cores gallery
+icon: flask-conical
+rationale: |
+  Sonic provides a repeatable test baseline that increases deployment confidence.
+  CI integration makes test execution consistent and reviewable on every change.
+
+# Note: achievementType derived from check windowType (STATIC → CORE)
+
+# Gate on git (NOT sonic) - we want to evaluate whether you HAVE Sonic
+# This enables the "push toward adoption" behavior
+applicableWhen:
+  contextKey: git
+
+badge:
+  type: GATEKEEPER
+  baseline: PASS
+
+rules:
+  # Core adoption check - does the service have Sonic configured?
+  - ruleId: sonic_service_mode
+    name: Sonic is configured in-service (Service Mode)
+    checkId: file_existence
+    params:
+      path: .af/namespaces/default.json
+      contextKey: git
+    threshold:
+      field: exists
+      operator: equals
+      value: true
+    implication: |
+      Sonic is not configured for this service, so Ground Control can't verify test readiness before deploy.
+      Without Sonic, teams typically rely on manual checks or inconsistent pipelines,
+      which increases the chance of regressions reaching production.
+    remediation: |
+      Enable Sonic Service Mode by adding .af/namespaces/default.json to the repo:
+        1. Create .af/namespaces/
+        2. Add `default.json` with your namespace config
+        3. Follow the Service Mode migration guide for environment-specific options
+
+      If you currently use World Mode, migrating to Service Mode improves ownership and GitOps alignment.
+
+      Example minimal config:
+      ```json
+      {
+        "namespace": "your-service",
+        "team": "your-team",
+        "envType": "production"
+      }
+      ```
+    impact: HIGH
+    effort: MODERATE
+    missingSignalText: Git context not available—connect the repository to evaluate Sonic configuration.
+    tags:
+      - change-confidence
+
+  # Primary Sonic pipeline check
+  - ruleId: sonic_pipeline_enabled
+    name: Core Sonic pipeline include is present
+    checkId: file_content_match
+    params:
+      contextKey: git
+      contentKey: ciConfig
+      patterns:
+        - "ci-templates/service/sonic/.gitlab-ci.yml"
+      minMatches: 1
+    threshold:
+      field: matchCount
+      operator: gte
+      value: 1
+    implication: |
+      The core Sonic pipeline include is missing, so test execution won't be consistent across changes.
+      Without CI integration, test results become harder to review and reproduce.
+    remediation: |
+      Add the Sonic pipeline include to your `.gitlab-ci.yml`:
+      ```yaml
+      include:
+        - project: 'Domain/sonic'
+          ref: 'master'
+          file: 'ci-templates/service/sonic/.gitlab-ci.yml'
+      ```
+    impact: MEDIUM
+    effort: SMALL
+    missingSignalText: Git context not available—connect the repository to evaluate `.gitlab-ci.yml`.
+    tags:
+      - change-confidence
+      - faster-delivery
+
+  # Sanity tests pipeline
+  - ruleId: sanity_pipeline_enabled
+    name: Sanity pipeline include is present
+    checkId: file_content_match
+    params:
+      contextKey: git
+      contentKey: ciConfig
+      patterns:
+        - "ci-templates/service/sanity/.gitlab-ci.yml"
+      minMatches: 1
+    threshold:
+      field: matchCount
+      operator: gte
+      value: 1
+    implication: |
+      Sanity include is missing. Without it, there's no fast, repeatable check that the service is safe to deploy.
+      Sanity tests catch obvious breakage before longer test suites run.
+    remediation: |
+      Add the sanity include to `.gitlab-ci.yml`:
+      ```yaml
+      include:
+        - project: 'Domain/sonic'
+          ref: 'master'
+          file: 'ci-templates/service/sanity/.gitlab-ci.yml'
+      ```
+    impact: MEDIUM
+    effort: SMALL
+    missingSignalText: Git context not available—connect the repository to evaluate `.gitlab-ci.yml`.
+    tags:
+      - change-confidence
+
+  # Regression/E2E tests pipeline (optional but encouraged)
+  # Non-blocking: optional for services without meaningful cross-service behavior
+  - ruleId: regression_pipeline_enabled
+    name: Regression/E2E pipeline include is present
+    checkId: file_content_match
+    params:
+      contextKey: git
+      contentKey: ciConfig
+      patterns:
+        - "ci-templates/service/regression/jenkins.gitlab-ci.yml"
+      minMatches: 1
+    threshold:
+      field: matchCount
+      operator: gte
+      value: 1
+    implication: |
+      Regression/E2E include is missing. For services with cross-service behavior,
+      E2E coverage adds confidence that integration points work as expected.
+    remediation: |
+      Add the regression include to `.gitlab-ci.yml` (if applicable for this service):
+      ```yaml
+      include:
+        - project: 'Domain/sonic'
+          ref: 'master'
+          file: 'ci-templates/service/regression/jenkins.gitlab-ci.yml'
+      ```
+    impact: MEDIUM
+    effort: MODERATE
+    blocking: false
+    missingSignalText: Git context not available—connect the repository to evaluate `.gitlab-ci.yml`.
+    tags:
+      - change-confidence

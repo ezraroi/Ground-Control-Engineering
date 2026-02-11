@@ -1,0 +1,68 @@
+# rulepacks/ci_performance.yaml
+# Need for Speed - CI/CD performance rulepack (Operational Excellence pillar)
+
+id: ci_performance
+name: Need for Speed
+description: |
+  Measures deployment cycle time using P90 pipeline duration. Bronze → Silver → Gold reflects 
+  progress over time. Gold indicates consistently fast deploys, improving iteration speed and incident recovery.
+pillarId: delivery_confidence
+weight: 60
+# V2: Display metadata for achievements shelf
+icon: timer
+rationale: | 
+  Faster pipelines reduce the cost of change: tighter feedback loops, smaller batches, and quicker recovery when something breaks.
+
+# Note: achievementType derived from check windowType (ROLLING → CIRCUIT)
+
+# Vitality thresholds - time-based grace period for coaching
+# Slow CI blocks delivery — same urgency class as ci_stability
+vitalityThresholds:
+  degradingAfterHours: 24   # 1 day warning
+  downAfterHours: 72        # 3 days critical
+
+# Rulepack requires CI telemetry to be collected
+applicableWhen:
+  contextKey: ci
+badge:
+  type: LADDER
+  baseline: BRONZE
+  # Thresholds: value <= gold → GOLD, etc. (lower = better)
+  # Value = P90 pipeline duration in seconds
+  thresholds:
+    gold: 480       # ≤8 minutes - excellent
+    silver: 900     # ≤15 minutes - good
+    bronze: 1500    # ≤25 minutes - acceptable
+
+rules:
+  # Primary deployment speed rule - P90 duration
+  # Check outputs: observedValue.value = p90DurationSeconds
+  # Tier mapping happens in LadderEvaluator using badge.thresholds
+  - ruleId: deployment_speed_p90
+    name: Pipeline duration (P90)
+    checkId: ci_deployment_speed
+    params:
+      # P90: 90th percentile of successful pipeline durations
+      percentile: 0.90
+      # Minimum samples required for valid evaluation
+      minSamples: 5
+    implication: |
+      Long pipeline duration slows delivery and stretches recovery time during incidents. 
+      Improving P90 duration shortens the path from fix → production and reduces time-to-restore
+    remediation: |
+      Reduce P90 pipeline duration by fixing the bottleneck first:
+        - Measure stage timings and identify the slowest step
+        - Cache dependencies and Docker layers
+        - Parallelize independent test suites
+        - Prefer incremental builds
+        - Split oversized pipelines (or move long-running checks to async)
+        - Remove stages that don’t change decisions
+      Re-measure after each change to confirm impact
+    impact: HIGH
+    effort: MODERATE
+    missingSignalText: |
+      CI telemetry not available—connect GitLab to evaluate pipeline duration. 
+      Needs access to merged MRs and pipeline duration metrics.
+    tags:
+      - faster-delivery
+      - faster-recovery

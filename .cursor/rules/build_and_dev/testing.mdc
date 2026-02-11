@@ -1,0 +1,18 @@
+---
+description: How to run tests in the Ground Control monorepo
+alwaysApply: true
+---
+
+# Running Tests
+
+Ground Control uses vitest with separate configs for unit and integration tests. Integration tests use testcontainers (Docker) for real Postgres and Redis.
+
+## Commands (always from workspace root)
+
+- **Unit tests only:** `npm run test:unit`
+- **Integration tests only:** `npm run test:integration` (requires Docker)
+- **All tests:** `npm run test`
+
+## Critical Rule
+
+NEVER run `npx vitest run` directly. Always use the npm scripts above. They delegate to workspace-specific vitest configs that wire up the correct global setup (testcontainers for Postgres/Redis). Running vitest directly skips container startup and causes all integration tests to fail with Prisma connection errors.

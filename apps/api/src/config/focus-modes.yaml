@@ -1,0 +1,65 @@
+# focus-modes.yaml
+# Focus mode configuration for upgrade recommendation scoring
+#
+# Focus modes bias upgrade recommendations toward specific goals.
+# They apply category multipliers and tag boosts to candidate scores.
+#
+# Tags are user-defined vocabulary (outcome tags only).
+# Journey tags (foundation/vitality) are deprecated - achievementType is derived from check windowType.
+
+version: 1
+
+focusModes:
+  - id: BASELINE_READY
+    label: "Get Baseline Ready"
+    description: "Prioritize mastery blockers to reach Flight Ready status"
+    categoryMultipliers:
+      unblock_telemetry: 2.0
+      reach_baseline: 2.0
+      protect_vitality: 1.2
+      reduce_friction: 0.8
+      optimize: 0.8
+    tagBoost: []
+    tagBoostMultiplier: 1.3
+
+  - id: BREAK_LESS
+    label: "Break Less"
+    description: "Prioritize stability-related improvements for reliability"
+    categoryMultipliers:
+      unblock_telemetry: 1.0
+      reach_baseline: 1.2
+      protect_vitality: 2.2
+      reduce_friction: 1.0
+      optimize: 1.0
+    tagBoost:
+      - faster-recovery
+      - safer-deploys
+    tagBoostMultiplier: 1.3
+
+  - id: SHIP_FASTER
+    label: "Ship Faster"
+    description: "Prioritize deployment and CI improvements for velocity"
+    categoryMultipliers:
+      unblock_telemetry: 1.0
+      reach_baseline: 1.1
+      protect_vitality: 1.0
+      reduce_friction: 2.0
+      optimize: 1.0
+    tagBoost:
+      - faster-delivery
+      - change-confidence
+    tagBoostMultiplier: 1.3
+
+  - id: REDUCE_FRICTION
+    label: "Reduce Friction"
+    description: "Prioritize developer experience and operational efficiency"
+    categoryMultipliers:
+      unblock_telemetry: 1.0
+      reach_baseline: 1.0
+      protect_vitality: 1.0
+      reduce_friction: 2.0
+      optimize: 1.0
+    tagBoost:
+      - better-dx
+      - cost-efficiency
+    tagBoostMultiplier: 1.3
