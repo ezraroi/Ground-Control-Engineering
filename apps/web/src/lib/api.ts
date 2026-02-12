@@ -99,6 +99,67 @@ export interface RulepackConfig {
   weight: number;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// Flight Manual protocol definitions (extended /config/rulepacks)
+// ─────────────────────────────────────────────────────────────────
+
+export interface ProtocolSignalSource {
+  contextKey: string;
+  label: string;
+}
+
+export interface ProtocolCheckMeta {
+  ruleId: string;
+  checkName: string;
+  windowType: 'STATIC' | 'ROLLING';
+  signalSource: string;
+}
+
+export interface ProtocolBadgeSemantics {
+  type: 'GATEKEEPER' | 'LADDER';
+  passDescription: string;
+  notMetDescription: string;
+  blockedDescription: string;
+}
+
+export interface ProtocolEvaluation {
+  achievementType: 'CORE' | 'CIRCUIT';
+  signalSources: ProtocolSignalSource[];
+  checks: ProtocolCheckMeta[];
+  badgeSemantics: ProtocolBadgeSemantics;
+  vitalityThresholds?: { degradingAfterHours: number; downAfterHours: number };
+}
+
+export interface ProtocolRuleMeta {
+  ruleId: string;
+  name: string;
+  criteria?: string;
+  impact: string;
+  effort: string;
+  tags?: string[];
+  blocking?: boolean;
+  links?: Array<{ title: string; url: string; icon?: string; description?: string }>;
+}
+
+export type BadgeConfig =
+  | { type: 'GATEKEEPER'; baseline: 'PASS' | 'NONE' }
+  | { type: 'LADDER'; baseline: 'NONE' | 'BRONZE' | 'SILVER' | 'GOLD'; thresholds: { gold: number; silver: number; bronze: number } };
+
+export interface ProtocolDefinition {
+  id: string;
+  name: string;
+  description: string;
+  rationale: string;
+  pillarId: string;
+  icon?: string;
+  badgeType: 'GATEKEEPER' | 'LADDER';
+  badge: BadgeConfig;
+  evaluation: ProtocolEvaluation;
+  editUrl: string;
+  links?: Array<{ title: string; url: string; icon?: string; description?: string }>;
+  rules: ProtocolRuleMeta[];
+}
+
 /**
  * Matched protocol (rulepack) in spotlight scope
  */
@@ -809,12 +870,15 @@ export interface VocabularyResponse {
   impactLevels: VocabularyEntry[];
   effortLevels: VocabularyEntry[];
   coachingTopics: TopicVocabularyEntry[];
+  evidenceConclusionStates: VocabularyEntry[];
+  signalLabels: Array<{ contextKey: string; label: string }>;
 }
 
 export const configApi = {
   getPillars: () => fetchJson<{ data: PillarConfig[] }>('/config/pillars'),
 
-  getRulepacks: () => fetchJson<{ data: RulepackConfig[] }>('/config/rulepacks'),
+  /** Extended protocol definitions for Flight Manual */
+  getRulepacks: () => fetchJson<{ data: ProtocolDefinition[] }>('/config/rulepacks'),
 
   /** Get focus mode definitions (labels + descriptions from YAML) */
   getFocusModes: () => fetchJson<{ data: FocusModeDefinition[] }>('/config/focus-modes'),

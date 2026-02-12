@@ -324,7 +324,7 @@ export function orgController(ctx: AppContext): FastifyPluginAsync {
 
       const activeServiceIds = new Set(activeServiceIdList);
       const teamLookup = new Map(teams.map(t => [t.id, t.displayName]));
-      const summary = await aggregator.getSummary(totalServices, totalTeams);
+      const summary = await aggregator.getSummary(totalServices, totalTeams, '7d', undefined, activeServiceIds);
 
       return aggregator.getClosestWinsBrief(
         { limit, offset, q },

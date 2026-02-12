@@ -1,0 +1,31 @@
+# .af/deployments/ground-control-app/environments/production/euw1/config-map.yaml
+# Non-secret environment configuration for Ground Control
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ground-control-config
+  labels:
+    platform.appsflyer.com/project: ground-control
+    platform.appsflyer.com/application: ground-control-default
+data:
+  NODE_ENV: "production"
+  API_PORT: "8080"
+  API_HOST: "0.0.0.0"
+  LOG_LEVEL: "info"
+  BACKSTAGE_URL: "https://platform.appsflyer.engineering"
+  GITLAB_URL: "https://gitlab.appsflyer.com"
+  GC_GITLAB_REPO_URL: "https://gitlab.appsflyer.com/Domain/ground-control"
+  GC_GITLAB_BRANCH: "master"
+  DD_SITE: "datadoghq.eu"
+  DD_APM_ENV: "prod"
+  WORKER_CONCURRENCY: "3"
+  ENABLE_SCHEDULER: "true"
+  SCAN_CRON: "0 6,18 * * *"
+  CATALOG_SYNC_ON_STARTUP: "true"
+  CATALOG_SYNC_INTERVAL_MS: "3600000"
+  CATALOG_SYNC_TIMEOUT_MS: "300000"
+  VITALITY_LOOKBACK_SCANS: "10"
+  OTEL_METRICS_ENABLED: "true"
+  OTEL_SERVICE_NAME: "ground-control-default"
+  OTEL_EXPORT_INTERVAL_MS: "60000"

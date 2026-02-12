@@ -4,7 +4,7 @@
 // V3.1 Change: Vitality toggle is removed for service variant (Flight Deck)
 // Per spec: "No Vitality toggle exists anywhere" in Flight Deck - vitality is always visible
 
-import { Columns3, Focus, Clock, Sparkles, Layers } from 'lucide-react';
+import { Columns3, Focus, Clock, Sparkles, Layers, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InfoTooltip } from '@/components/ui/tooltip';
 import {
@@ -75,6 +75,7 @@ export function CommandBar({
     timeframe,
     showVitality: vitalityFromHook,
     segment,
+    openManual,
   } = useViewState();
   
   // Use parent-provided value (with view-specific defaults) if available, otherwise fall back to hook
@@ -208,6 +209,21 @@ export function CommandBar({
             onClick={() => setState({ showVitality: !vitalityOn })}
           />
         )}
+
+        {/* Flight Manual entry point */}
+        <button
+          type="button"
+          onClick={() => openManual('pillar:production_health')}
+          className={cn(
+            'flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium',
+            'border border-border bg-secondary/50 text-muted-foreground',
+            'hover:bg-secondary/80 transition-colors',
+          )}
+          aria-label="Open Flight Manual"
+        >
+          <BookOpen className="h-4 w-4" />
+          <span className="hidden sm:inline">Manual</span>
+        </button>
 
         {rightSlot}
       </div>

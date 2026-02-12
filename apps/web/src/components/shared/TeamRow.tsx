@@ -6,6 +6,7 @@ import { ChevronRight, Users, Target, Eye, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ReadinessSpine, type ReadinessDistribution } from './ReadinessSpine';
 import { MomentumDisplay } from './MomentumDisplay';
+import { SPARKLINE_SIZES } from '@/lib/momentum-visuals';
 import { useViewState } from '@/hooks/useViewState';
 import { useVocabulary } from '@/hooks/useConfig';
 import type { ReadinessStatus, MomentumData, UpgradeRecommendation } from '@ground-control/shared';
@@ -115,8 +116,8 @@ export function TeamRow({
         <MomentumDisplay
           momentum={momentum}
           variant="spark"
-          sparklineWidth={60}
-          sparklineHeight={20}
+          sparklineWidth={SPARKLINE_SIZES.spark.width}
+          sparklineHeight={SPARKLINE_SIZES.spark.height}
         />
       </div>
 

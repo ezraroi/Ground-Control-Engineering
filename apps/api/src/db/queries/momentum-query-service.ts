@@ -2,6 +2,8 @@
 // Historical momentum/circuit aggregation queries.
 // Centralizes 6 momentum query variations into parameterized methods.
 // All queries enforce isActiveAtScan: true as domain invariant.
+// Fleet scope: all aggregate queries accept activeServiceIds from ServiceDirectory
+// — queries never define fleet boundaries, they receive them.
 
 import type { PrismaClient } from '../prisma.js';
 import type { MomentumTimeframe } from '@ground-control/shared';
@@ -16,16 +18,22 @@ import type { ServiceDeltaRow } from './types.js';
  * MomentumQueryService — Historical momentum aggregation queries.
  *
  * All queries filter isActiveAtScan = true (domain invariant).
+ * Aggregate queries accept activeServiceIds to scope results to the current fleet —
+ * ServiceDirectory is the sole authority for fleet membership.
  */
 export class MomentumQueryService {
   constructor(private readonly db: PrismaClient) {}
 
   /**
-   * Org-wide momentum history — daily circuit totals across all services.
+   * Org-wide momentum history — daily circuit totals across active fleet.
    */
-  async getOrgHistory(timeframe: MomentumTimeframe = '7d'): Promise<number[]> {
+  async getOrgHistory(
+    timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
+  ): Promise<number[]> {
     const days = getTrajectoryDays(timeframe);
     const startDate = this.computeStartDate(days);
+    const serviceIds = [...activeServiceIds];
 
     const result = await this.db.$queryRaw<HistoricalMomentumRow[]>`
       WITH daily_circuits AS (
@@ -36,6 +44,7 @@ export class MomentumQueryService {
         FROM "Scan"
         WHERE "createdAt" >= ${startDate}
           AND "isActiveAtScan" = true
+          AND "serviceId" = ANY(${serviceIds}::text[])
           AND DATE_TRUNC('day', "createdAt") < DATE_TRUNC('day', NOW())
         GROUP BY DATE_TRUNC('day', "createdAt"), "serviceId"
       )
@@ -51,14 +60,16 @@ export class MomentumQueryService {
   }
 
   /**
-   * Single-team momentum history.
+   * Single-team momentum history — scoped to active fleet.
    */
   async getTeamHistory(
     teamId: string,
-    timeframe: MomentumTimeframe = '7d',
+    timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
   ): Promise<number[]> {
     const days = getTrajectoryDays(timeframe);
     const startDate = this.computeStartDate(days);
+    const serviceIds = [...activeServiceIds];
 
     const result = await this.db.$queryRaw<HistoricalMomentumRow[]>`
       WITH daily_circuits AS (
@@ -69,6 +80,7 @@ export class MomentumQueryService {
         FROM "Scan"
         WHERE "teamIdAtScan" = ${teamId}
           AND "isActiveAtScan" = true
+          AND "serviceId" = ANY(${serviceIds}::text[])
           AND "createdAt" >= ${startDate}
           AND DATE_TRUNC('day', "createdAt") < DATE_TRUNC('day', NOW())
         GROUP BY DATE_TRUNC('day', "createdAt"), "serviceId"
@@ -85,11 +97,12 @@ export class MomentumQueryService {
   }
 
   /**
-   * Momentum history grouped by team — for org-level sparklines.
+   * Momentum history grouped by team — scoped to active fleet.
    */
   async getHistoryByTeam(
     teamIds: string[],
     timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
   ): Promise<Record<string, number[]>> {
     if (teamIds.length === 0) {
       return {};
@@ -97,6 +110,7 @@ export class MomentumQueryService {
 
     const days = getTrajectoryDays(timeframe);
     const startDate = this.computeStartDate(days);
+    const serviceIds = [...activeServiceIds];
 
     const result = await this.db.$queryRaw<(HistoricalMomentumRow & { teamIdAtScan: string })[]>`
       WITH daily_circuits AS (
@@ -108,6 +122,7 @@ export class MomentumQueryService {
         FROM "Scan"
         WHERE "createdAt" >= ${startDate}
           AND "isActiveAtScan" = true
+          AND "serviceId" = ANY(${serviceIds}::text[])
           AND DATE_TRUNC('day', "createdAt") < DATE_TRUNC('day', NOW())
           AND "teamIdAtScan" = ANY(${teamIds}::text[])
         GROUP BY "teamIdAtScan", DATE_TRUNC('day', "createdAt"), "serviceId"
@@ -132,6 +147,7 @@ export class MomentumQueryService {
 
   /**
    * Single-service momentum history.
+   * No fleet scope needed — already scoped to a single serviceId.
    */
   async getServiceHistory(
     serviceId: string,
@@ -158,6 +174,7 @@ export class MomentumQueryService {
 
   /**
    * Multi-service momentum history — per-service breakdown.
+   * Already scoped to explicit serviceIds — no additional fleet scope needed.
    */
   async getMultiServiceHistory(
     serviceIds: string[],
@@ -195,10 +212,16 @@ export class MomentumQueryService {
 
   /**
    * Per-service momentum totals for computing active fleet percentage.
+   * Returns Map<serviceId, delta> — identity preserved for the domain layer.
+   * Scoped to activeServiceIds — ServiceDirectory is the sole fleet authority.
    */
-  async getServiceDeltas(timeframe: MomentumTimeframe = '7d'): Promise<number[]> {
+  async getServiceDeltas(
+    timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
+  ): Promise<Map<string, number>> {
     const days = getTrajectoryDays(timeframe);
     const startDate = this.computeStartDate(days);
+    const serviceIds = [...activeServiceIds];
 
     const result = await this.db.$queryRaw<ServiceDeltaRow[]>`
       WITH daily_circuits AS (
@@ -209,6 +232,7 @@ export class MomentumQueryService {
         FROM "Scan"
         WHERE "createdAt" >= ${startDate}
           AND "isActiveAtScan" = true
+          AND "serviceId" = ANY(${serviceIds}::text[])
           AND DATE_TRUNC('day', "createdAt") < DATE_TRUNC('day', NOW())
         GROUP BY "serviceId", DATE_TRUNC('day', "createdAt")
       )
@@ -219,7 +243,7 @@ export class MomentumQueryService {
       GROUP BY "serviceId"
     `;
 
-    return result.map(r => Number(r.total));
+    return new Map(result.map(r => [r.serviceId, Number(r.total)]));
   }
 
   private computeStartDate(days: number): Date {

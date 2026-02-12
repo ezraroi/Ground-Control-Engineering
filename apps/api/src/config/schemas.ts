@@ -176,18 +176,16 @@ export const VitalityThresholdsSchema = z.object({
 export const RulepackConfigSchema = z.object({
   id: z.string(),
   name: z.string(),
-  description: z.string().optional(),
+  description: z.string().min(1, 'Rulepack description is required for Flight Manual'),
   pillarId: z.string(),
   weight: z.number().optional().default(100),
   applicableWhen: ApplicableWhenSchema.optional(),
   badge: BadgeConfigSchema,
   rules: z.array(RuleConfigSchema),
-  // V2: Optional icon identifier for Cores display (lucide icon name, e.g., 'rocket', 'shield')
-  // Falls back to pillar-based icon if not specified
+  // Icon identifier for Cores display (lucide icon name, e.g., 'rocket', 'shield')
   icon: z.string().optional(),
-  // V2: Optional rationale for Cores tooltip ("Why it matters" - 1 line)
-  // Falls back to description if not specified
-  rationale: z.string().optional(),
+  // Rationale: "Why this matters" — surfaced in Flight Manual Ambition section
+  rationale: z.string().min(1, 'Rulepack rationale is required for Flight Manual'),
   // V3: Optional per-rulepack vitality thresholds (hour-based)
   // If not specified, global defaults are used
   vitalityThresholds: VitalityThresholdsSchema.optional(),
@@ -201,7 +199,7 @@ export const RulepackConfigSchema = z.object({
 export const PillarConfigSchema = z.object({
   id: z.string(),
   name: z.string(),
-  description: z.string().optional(),
+  description: z.string().min(1, 'Pillar description is required for Flight Manual'),
 });
 
 // Pillars file schema

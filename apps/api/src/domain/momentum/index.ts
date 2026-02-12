@@ -25,7 +25,7 @@ export {
   buildOrgMomentumData,
   directionWord,
 } from './trajectory.js';
-export type { TrajectoryGranularity } from './trajectory.js';
+export type { TrajectoryGranularity, FleetDeltas } from './trajectory.js';
 
 export {
   buildHistoryArray,

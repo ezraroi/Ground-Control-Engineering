@@ -236,6 +236,10 @@ layer(base);
     --gc-rec-friction: 210 45% 55%;                    /* Calm blue — improvement */
     --gc-rec-optimize: 260 30% 55%;                    /* Muted violet — optional */
 
+    /* Trajectory / Momentum — sparkline and trend visuals */
+    --gc-trajectory: var(--primary);                    /* Sparkline stroke — brand teal */
+    --gc-trajectory-muted: var(--muted-foreground);     /* Down/flat trend text — neutral per P-M6 */
+
     /* V3.1 Animation Durations */
     --circuit-breathing-duration: 3s;
     --circuit-fading-duration: 2s;

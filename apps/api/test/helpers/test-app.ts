@@ -18,6 +18,7 @@ import { CatalogSyncService } from '../../src/catalog/sync/catalog-sync-service.
 import { CatalogRepository } from '../../src/catalog/repository/catalog-repository.js';
 import { CheckRegistry } from '../../src/engine/registries/check-registry.js';
 import { registerBuiltinChecks } from '../../src/engine/checks/index.js';
+import { ProtocolMetadataResolver } from '../../src/config/protocol-metadata-resolver.js';
 import { ScanRepository } from '../../src/db/repositories/scan-repository.js';
 import { ScanQueryService } from '../../src/db/queries/scan-query-service.js';
 import { MomentumQueryService } from '../../src/db/queries/momentum-query-service.js';
@@ -73,6 +74,9 @@ export async function buildTestApp(): Promise<TestAppContext> {
   const checkRegistry = new CheckRegistry();
   registerBuiltinChecks(checkRegistry);
 
+  // Build Flight Manual protocol metadata
+  const protocolMetadata = new ProtocolMetadataResolver(checkRegistry, config.rulepacks, config.pillars);
+
   // Initialize repositories and query services
   const scanRepository = new ScanRepository(db);
   const scanQueryService = new ScanQueryService(db);
@@ -113,7 +117,7 @@ export async function buildTestApp(): Promise<TestAppContext> {
   }));
 
   // Register API routes
-  await registerRoutes(app, config, appContext);
+  await registerRoutes(app, config, appContext, protocolMetadata);
 
   // Ready the app
   await app.ready();

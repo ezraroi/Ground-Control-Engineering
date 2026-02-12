@@ -1,0 +1,129 @@
+# .af/deployments/ground-control-app/environments/production/euw1/deployment.yaml
+# Ground Control application Deployment
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ground-control-default
+  labels:
+    platform.appsflyer.com/application: ground-control-default
+    platform.appsflyer.com/deployment_service_target: main
+    platform.appsflyer.com/deployment_type: main
+    platform.appsflyer.com/project: ground-control
+    tags.datadoghq.com/service: ground-control
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      platform.appsflyer.com/application: ground-control-default
+      platform.appsflyer.com/deployment_type: main
+      platform.appsflyer.com/project: ground-control
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        platform.appsflyer.com/application: ground-control-default
+        platform.appsflyer.com/deployment_service_target: main
+        platform.appsflyer.com/deployment_type: main
+        platform.appsflyer.com/project: ground-control
+        tags.datadoghq.com/service: ground-control
+      name: ground-control-default
+    spec:
+      automountServiceAccountToken: true
+      serviceAccountName: ground-control-default
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: main
+          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:latest
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          # ── Environment: ConfigMap (non-secret config) ──────────────
+          envFrom:
+            - configMapRef:
+                name: ground-control-config
+          # ── Environment: Secrets + constructed URLs ─────────────────
+          env:
+            # Downward API — node IP for OTEL collector DaemonSet
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            # Secrets from Vault via ExternalSecret
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-infra-credentials
+                  key: db_password
+            - name: REDIS_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-infra-credentials
+                  key: redis_auth_token
+            - name: BACKSTAGE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-secrets
+                  key: backstage_token
+            - name: GITLAB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-secrets
+                  key: gitlab_token
+            - name: DD_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-secrets
+                  key: dd_api_key
+            - name: DD_APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-secrets
+                  key: dd_app_key
+            # Constructed URLs — K8s resolves $(VAR) from env vars above
+            # TODO: Replace <RDS_ENDPOINT> and <ELASTICACHE_ENDPOINT> after infra DU provisioning
+            - name: DATABASE_URL
+              value: "postgresql://groundcontrol:$(DB_PASSWORD)@<RDS_ENDPOINT>:5432/groundcontrol?sslmode=require"
+            - name: REDIS_URL
+              value: "rediss://:$(REDIS_AUTH_TOKEN)@<ELASTICACHE_ENDPOINT>:6379"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://$(HOST_IP):55681/v1/metrics"
+          # ── Probes ─────────────────────────────────────────────────
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+              scheme: HTTP
+            failureThreshold: 20
+            periodSeconds: 3
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+              scheme: HTTP
+            failureThreshold: 3
+            periodSeconds: 3
+            successThreshold: 1
+            timeoutSeconds: 1
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 20
+            failureThreshold: 3
+            periodSeconds: 3
+            successThreshold: 1
+            timeoutSeconds: 1
+          # ── Resources ──────────────────────────────────────────────
+          resources:
+            requests:
+              cpu: "1"
+              memory: 512Mi
+          

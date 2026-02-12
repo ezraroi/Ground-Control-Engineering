@@ -8,6 +8,7 @@ import { MomentumDisplay } from '@/components/shared/MomentumDisplay';
 import { CelebrationStrip } from '@/components/shared/CelebrationStrip';
 import { ClosestWinsMetric } from '@/components/shared/ClosestWinsMetric';
 import { FleetCoverageIndicator } from '@/components/shared/FleetCoverageIndicator';
+import { TRAJECTORY_ICON, TRAJECTORY_SECTION_LABEL, SPARKLINE_SIZES } from '@/lib/momentum-visuals';
 import { TeamPillarReadiness } from './TeamPillarReadiness';
 import type { TeamHuddle } from '@/hooks/useTeams';
 import type { TeamVitality } from '@ground-control/shared';
@@ -105,12 +106,15 @@ export function HuddleHeader({
 
           {/* Trajectory */}
           <div className="flex items-center gap-4 px-4 py-3 bg-secondary/20 rounded-md">
-            <span className="text-xs text-muted-foreground uppercase tracking-wide">Trajectory</span>
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <TRAJECTORY_ICON className="h-4 w-4" />
+              <span className="text-xs uppercase tracking-wide">{TRAJECTORY_SECTION_LABEL}</span>
+            </div>
             <MomentumDisplay
               momentum={momentum}
               variant="full"
-              sparklineWidth={80}
-              sparklineHeight={24}
+              sparklineWidth={SPARKLINE_SIZES.full.width}
+              sparklineHeight={SPARKLINE_SIZES.full.height}
               className="flex-row items-center gap-2"
             />
           </div>

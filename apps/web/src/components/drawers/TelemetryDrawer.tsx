@@ -395,8 +395,6 @@ function TelemetryContent({
         versions={evidence.versions}
         target={evidence.target}
         coverage={evidence.coverage}
-        raw={evidence.raw}
-        evidenceVersion={evidence.evidenceVersion}
       />
       
       <TrustSection timestamp={evidence.coverage?.lastEvaluatedAt} />
@@ -672,23 +670,18 @@ interface DetailsCollapsibleProps {
   versions: EvidencePayload['versions'];
   target: EvidencePayload['target'];
   coverage: CoverageInfo;
-  raw?: Record<string, unknown>;
-  evidenceVersion?: string;
 }
 
 function DetailsCollapsible({ 
   versions, 
   target, 
   coverage,
-  raw,
-  evidenceVersion,
 }: DetailsCollapsibleProps) {
   const [isOpen, setIsOpen] = useState(false);
   
   const hasVersions = versions.protocolVersion || versions.checkVersion || versions.ruleVersion;
-  const hasRaw = raw && Object.keys(raw).length > 0;
   
-  if (!hasVersions && !hasRaw) return null;
+  if (!hasVersions) return null;
 
   return (
     <div className="border-t border-border pt-4">
@@ -757,11 +750,6 @@ function DetailsCollapsible({
               {new Date(coverage.lastEvaluatedAt).toLocaleString()}
             </div>
           </div>
-          
-          {/* Debug Data */}
-          {hasRaw && (
-            <DebugDataSection raw={raw!} version={evidenceVersion} />
-          )}
         </div>
       </div>
     </div>

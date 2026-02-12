@@ -124,6 +124,11 @@ export interface ViewState {
   // Evidence Drawer
   drawer?: string;         // Evidence drawer content (e.g., "service:abc:core:xyz")
   
+  // Flight Manual Overlay (view-local, not NavigationContext)
+  manual?: string;         // Manual target (e.g., "rulepack:ci_performance", "pillar:production_health", "legend:readiness")
+  manualTab?: 'standard' | 'legend'; // Active manual tab
+  manualQ?: string;        // Search query within the manual
+  
   // Sorting
   sortBy?: string;         // Sort column for tables
   sortDir?: 'asc' | 'desc';
@@ -180,6 +185,16 @@ function parseViewState(params: URLSearchParams): ViewState {
   const drawer = params.get('drawer');
   if (drawer) state.drawer = drawer;
   
+  // Flight Manual overlay params
+  const manual = params.get('manual');
+  if (manual) state.manual = manual;
+  
+  const manualTab = params.get('manualTab') as 'standard' | 'legend' | null;
+  if (manualTab === 'standard' || manualTab === 'legend') state.manualTab = manualTab;
+  
+  const manualQ = params.get('manualQ');
+  if (manualQ) state.manualQ = manualQ;
+  
   const sortBy = params.get('sortBy');
   if (sortBy) state.sortBy = sortBy;
   
@@ -210,6 +225,9 @@ function serializeViewState(state: ViewState): URLSearchParams {
   if (state.protocolFilter) params.set('filter', state.protocolFilter);
   if (state.protocolSort) params.set('sort', state.protocolSort);
   if (state.drawer) params.set('drawer', state.drawer);
+  if (state.manual) params.set('manual', state.manual);
+  if (state.manualTab) params.set('manualTab', state.manualTab);
+  if (state.manualQ) params.set('manualQ', state.manualQ);
   if (state.sortBy) params.set('sortBy', state.sortBy);
   if (state.sortDir) params.set('sortDir', state.sortDir);
   if (state.search) params.set('search', state.search);
@@ -314,6 +332,38 @@ export function useViewState(options?: UseViewStateOptions) {
       return next;
     }, { replace: true });
   }, [setSearchParams]);
+
+  /**
+   * Open Flight Manual overlay to a specific target.
+   * Adds manual params to URL — all other state is preserved.
+   */
+  const openManual = useCallback((target: string, tab?: 'standard' | 'legend') => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('manual', target);
+      if (tab) {
+        next.set('manualTab', tab);
+      } else {
+        next.delete('manualTab');
+      }
+      next.delete('manualQ');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  /**
+   * Close Flight Manual overlay.
+   * Removes ONLY manual params — all other URL state is preserved.
+   */
+  const closeManual = useCallback(() => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.delete('manual');
+      next.delete('manualTab');
+      next.delete('manualQ');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
   
   /**
    * Navigate to a service's Flight Deck view.
@@ -359,6 +409,8 @@ export function useViewState(options?: UseViewStateOptions) {
     openDrawerReplace,
     openDrawerPush,
     closeDrawer,
+    openManual,
+    closeManual,
     navigateToService,
     navigateToTeam,
     navigateToMissionMap,
@@ -378,6 +430,11 @@ export function useViewState(options?: UseViewStateOptions) {
     protocolSort: (state.protocolSort ?? 'priority') as ProtocolSort,
     drawerContent: state.drawer,
     isDrawerOpen: !!state.drawer,
+    // Flight Manual overlay
+    manualTarget: state.manual,
+    manualTab: state.manualTab ?? 'standard',
+    manualQ: state.manualQ ?? '',
+    isManualOpen: !!state.manual,
     sortBy: state.sortBy ?? 'name',
     sortDir: state.sortDir ?? 'asc',
     search: state.search ?? '',

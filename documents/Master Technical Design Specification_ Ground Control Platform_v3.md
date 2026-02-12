@@ -557,7 +557,9 @@ FlightHoursData includes optional altitude-specific fields computed at aggregati
 * `gainingServiceCount` (org): count of services gaining momentum (delta > 0)
 * `serviceCount` (team/org): number of services in the calculation
 
-These fields are computed by altitude-aware builder functions (`buildTeamFlightHoursData`, `buildOrgFlightHoursData`) and passed to the UI for rendering. The `MomentumDisplay` component uses an `altitude` prop to select the appropriate metric for display.
+These fields are computed by altitude-aware builder functions (`buildTeamMomentumData`, `buildOrgMomentumData`) and passed to the UI for rendering. The backend provides pre-computed display labels (`headlineLabel`, `subtextLabel`, `tooltipText`, `directionLabel`) — the frontend `MomentumDisplay` component is a pure renderer with no domain logic.
+
+**Fleet Scope Contract:** All momentum builder functions receive pre-scoped data. The fleet boundary is defined by `ServiceDirectory` and passed through the view layer. Momentum queries never define their own scope. `buildOrgMomentumData` accepts a `FleetDeltas` object (`{ deltas: ReadonlyMap<string, number>, fleetSize: number }`) — a single input where numerator (gaining count from `deltas`) and denominator (`fleetSize`) come from the same universe. Separate denominator parameters are forbidden because they allow universe mismatch (e.g., "1243 of 1240 services").
 
 **Concept separation:** Momentum tooltips explain only momentum (gaining count over timeframe). Fleet telemetry coverage is a separate concept computed by `computeFleetCoveragePct()` in `domain/readiness.ts` and displayed via the Coverage stat card and fleet connection indicator. The two must never be conflated in tooltip text.
 
@@ -988,6 +990,17 @@ function selectNextBestUpgrade(
   /api
     /controllers
 
+apps/web/src/components/
+  manual/
+    ManualOverlay.tsx       # Centered HUD overlay container
+    ManualNav.tsx          # Left pane: search, protocol tree, legend tab
+    ManualContent.tsx      # Right pane content router
+    renderers/
+      PillarDefinition.tsx  # Pillar ambition + rulepack list
+      RulepackDefinition.tsx # Core view: Ambition/Standard/Evaluation/Handshake
+      RuleDefinition.tsx    # Single rule with parent context
+      LegendDefinition.tsx  # Vocabulary reference
+
 ```
 
 # 6\. Implementation Guide
@@ -1086,6 +1099,15 @@ The UI is **desktop-first** (no mobile support required) and will include a dedi
 **Vocabulary rendering contract:** The UI renders backend-provided vocabulary and does not define domain text. All labels, descriptions, and tooltips for domain concepts (readiness states, upgrade types, coaching metrics, etc.) come from the API — either embedded directly in the response payload or fetched from `/config/vocabulary`. Frontend components MUST NOT hardcode domain-specific strings. See Architectural Principle 7 (Topic-Based Vocabulary Contract) for the full specification.
 
 # 10\. API Specification (REST Interface)
+
+### **GET /config/rulepacks (Extended Response)**
+
+Returns full protocol definitions for the Flight Manual and standards transparency. The response includes:
+- **Evaluation metadata:** Tier thresholds, baseline config, applicableWhen
+- **Badge semantics:** Badge type (GATEKEEPER/LADDER), tier definitions
+- **Signal sources:** Context keys required for evaluation
+- **editUrl:** Link to edit the rulepack source (when configured)
+- **Per-rule criteria:** Threshold config, criteriaText, implication, effort, impact for each rule
 
 ### **Design Principles**
 
@@ -1329,6 +1351,17 @@ The database sources of truth are the `Scan` table (immutable per-service evalua
 * **Low maintenance** (soft deletes; Backstage remains the master)  
 * **Schema evolution without pain** (JSONB snapshot \+ Prisma migrations)
 
+**11.9 Fleet Scope Contract**
+
+`activeServiceIds` from `ServiceDirectory` is the **sole authority** for which services participate in any aggregation. This is a first-class architectural concept:
+
+* **Controllers** resolve `activeServiceIds` from `ServiceDirectory.getAllServiceIds()` and pass it as a required parameter to all aggregators.
+* **Aggregators** (ReadinessAggregator, TeamConsoleAggregator) forward `activeServiceIds` to every query that computes per-service metrics — including `MomentumQueryService` calls.
+* **Query services** that compute per-service metrics (`MomentumQueryService`) accept `activeServiceIds` as a required parameter and filter SQL queries to the active fleet. They never define their own fleet boundary.
+* **Domain functions** that produce ratios (`buildOrgMomentumData`) derive both numerator and denominator from the same scoped input (`FleetDeltas`). Separate denominator parameters are forbidden because they allow universe mismatch.
+
+This design prevents the "1243 of 1240 services" class of bugs where numerator and denominator come from different fleet definitions.
+
 # 12. V3 Vitality Layer Architecture
 
 The Vitality Layer implements **scan-cadence independent** state derivation for CIRCUIT achievements, ensuring the same real-world situation produces the same CircuitState regardless of how often we scan.
@@ -1468,7 +1501,12 @@ All UI state is stored in URL search params (see Section 9, Frontend Stack). Whe
 | Category | Params | Behavior on Navigation |
 |----------|--------|------------------------|
 | **Navigation Context** (shared lens) | `pillar`, `focus`, `timeframe` | Auto-carried to the target view |
-| **View-Local State** | `segment`, `protocolFilter`, `protocolSort`, `drawer`, `sortBy`, `sortDir`, `search`, `protocol`, `q`, `section`, `showVitality`, `showLeverage` | Dropped — stays behind in the source view |
+| **View-Local State** | `segment`, `protocolFilter`, `protocolSort`, `drawer`, `sortBy`, `sortDir`, `search`, `protocol`, `q`, `section`, `showVitality`, `showLeverage`, `manual`, `manualTab`, `manualQ` | Dropped — stays behind in the source view |
+
+**Manual URL params** (view-local):
+- `manual`: Manual target (e.g., `rulepack:ci_performance`)
+- `manualTab`: Active tab (`standard` | `legend`)
+- `manualQ`: Search query within manual
 
 **Design principle:** Navigation Context params are exactly the params the Context Strip (FMA) annunciates. If the FMA shows it, it travels. If the FMA doesn't show it, it's view-local.
 

@@ -4,6 +4,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { GroundControlConfig } from '../config/loader.js';
+import type { ProtocolMetadataResolver } from '../config/protocol-metadata-resolver.js';
 import type { AppContext } from '../index.js';
 import { servicesController } from './controllers/services.js';
 import { teamsController } from './controllers/teams.js';
@@ -15,6 +16,7 @@ export async function registerRoutes(
   fastify: FastifyInstance,
   config: GroundControlConfig,
   ctx: AppContext,
+  protocolMetadata: ProtocolMetadataResolver,
 ): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
 
@@ -30,6 +32,6 @@ export async function registerRoutes(
   // Scans endpoints (async trigger)
   await app.register(scansController(ctx), { prefix: '/scans' });
 
-  // Config metadata endpoints
-  await app.register(configController(config), { prefix: '/config' });
+  // Config metadata endpoints (includes Flight Manual protocol tree)
+  await app.register(configController({ config, protocolMetadata }), { prefix: '/config' });
 }

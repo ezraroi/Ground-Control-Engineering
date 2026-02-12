@@ -117,6 +117,43 @@ Both `earned_celebration` and `full_mastery` are Tier C with Bowie accent. `full
 | Team (Squad Console) | Acknowledge team vitality, redirect to pre-flight services | "Ground Control to Major Tom" — full orbit | "Ground Control to Major Tom" — the stars look very different today |
 | Org (Mission Map) | Acknowledge fleet vitality, redirect to readiness % | "Ground Control to Major Tom" — the fleet is flying | "Ground Control to Major Tom" — planet Earth is blue |
 
+### D.2) Console Boot Sequence (The Engineering Channel)
+
+Ground Control's primary audience is engineers. The kind of engineer who opens browser DevTools is not debugging — they are exploring. They are demonstrating exactly the posture this product wants to reinforce: *"Engineers are allowed to slow down to understand."*
+
+The Console Boot Sequence rewards that curiosity. When the app loads, a styled message block prints to the browser console — a Mission Control identity stamp, a moment of recognition, and a direct link to the source.
+
+**Purpose:** Speak to the person, not the service. This is the one place Ground Control acknowledges the human behind the screen. It says: *we built this for people like you.*
+
+**Content (three layers):**
+
+1. **Identity** — A Mission Control header announcing the system (`GROUND CONTROL // SYSTEM CODEX v4.0`)
+2. **Detection** — A simulated boot sequence that builds to `ENGINEER DETECTED` — the fourth-wall break. The system "sees" the curious engineer and names them.
+3. **The Payload** — A rotating David Bowie lyric (from *Space Oddity*), and a direct link to the Ground Control GitLab repository.
+
+**Bowie rotation** (one random per session):
+
+- "Commencing countdown, engines on..."
+- "The stars look very different today."
+- "Planet Earth is blue, and there's nothing I can do."
+- "Check ignition and may God's love be with you."
+- "Can you hear me, Major Tom?"
+
+**Relationship to the Celebration Model (D.1):**
+
+The Celebration Tier model governs the **product UI**. It gates Bowie accents on system state — only services (or teams, or the org) that have earned Flight Ready status see Tier C celebration. That constraint exists to protect trust on the product's decision-making surfaces.
+
+The console is not a product surface. It is a hidden channel, discovered only through intentional curiosity. The Bowie lyric here does not celebrate the system's state — it rewards the **engineer's behavior**. This distinction is deliberate: the UI remains pure coaching, evidence, and truth. The console is the one place we allow a human wink, unconditionally.
+
+**Constraints:**
+
+- Fires once per session reload (module-level guard prevents noise)
+- No domain state — the console does not reflect readiness, vitality, or any evaluation data
+- No backend dependency — static creative text, frontend-only
+- Not subject to the Vocabulary Contract (Architectural Principle 7) — this is not domain terminology that evolves with rulepacks or checks; it is a fixed creative piece, closer in nature to the product name "Ground Control" than to a coaching label
+
+**Implementation:** `apps/web/src/lib/console-boot.ts` — self-contained module, zero project dependencies. Called once from the root `App` component on mount.
+
 ### E) Internal Tool, No Auth (for now)
 
 - Ground Control will remain **no-auth** for the foreseeable future.
@@ -127,6 +164,7 @@ Both `earned_celebration` and `full_mastery` are Tier C with Bowie accent. `full
 - Rulepacks remain **YAML-defined** and curated centrally.
 - No in-product rule builder / drafts UX in the current roadmap.
 - All teams start with the **same pillars and standards**; future evolution may add scoped overlays (team/pillar variants) without changing the authoring model.
+- The **Flight Manual** provides the human-readable lens on YAML configuration (protocol definitions, evaluation physics, vocabulary).
 
 ### G) Truth vs. Configuration Separation
 
@@ -368,13 +406,13 @@ Today's (incomplete) data is always excluded from trajectory calculations.
 
 ### Scoped Momentum Display
 
-Momentum meaning changes by altitude:
+Momentum meaning changes by altitude. All altitudes share the same visible shape: **direction word + timeframe arrow**. Altitude-specific detail is available via tooltip (P-M3 inspectability).
 
-| View | Metric | Purpose |
+| View | Visible Display | Tooltip Detail |
 |------|--------|---------|
-| **Service** | Raw delta (`+114 · 7d`) | "Did my work matter?" |
-| **Team** | Normalized delta (`+11 /svc · 7d`) | Fair comparison without size advantage |
-| **Org** | Participation rate (`Active fleet: 68% · 7d`) | Culture adoption breadth |
+| **Service** | Direction word (`Gaining · 7d ↑`) | Circuit breakdown + delta |
+| **Team** | Direction word (`Gaining · 7d ↑`) | Normalized /svc delta + service count |
+| **Org** | Direction word (`Gaining · 7d ↑`) | Fleet percentage + service counts |
 
 ### Momentum Display Principles
 
@@ -385,18 +423,19 @@ These principles govern how Momentum is presented across all views. They derive 
 | **P-M1 Always Secondary** | Momentum is visually subordinate to Readiness, Vitality, and Upgrades at every altitude. If you removed Momentum from any view, the view must still be complete and useful. |
 | **P-M2 Non-Competitive** | No sorting, ranking, or comparison by Momentum at any level — not in the default view, not as an option. |
 | **P-M3 Inspectable** | Every Momentum cue must be explainable in one interaction (hover or click), traceable to badge states (active Circuits, earned Cores). |
-| **P-M4 Direction Over Magnitude** | Sparkline shape and trend arrow are the primary communication. Numbers (dailyRate, delta) are supporting context. |
+| **P-M4 Direction Over Magnitude** | Sparkline shape and trend arrow are the primary communication. Numbers are available via tooltip inspection (P-M3) but never the primary display. |
 | **P-M5 One Question Per Altitude** | Each view's Momentum display answers exactly one question — see table below. |
 | **P-M6 No Alarm State** | Declining trend uses neutral color, not warning color. Corrective action comes from Vitality and Readiness instruments, not from Momentum. |
 | **P-M7 No Rank in Data Model** | The API contract must not expose ranking or score fields. Momentum totals must not be extractable for external ranking dashboards. |
 | **P-M8 Shape Over Numbers** | At higher altitudes, trajectory communicates through visual shape (sparkline + direction), not numeric values. Numbers are available via inspection (P-M3) but never the primary display. The higher the altitude, the more momentum relies on shape alone. |
+| **P-M9 Single Visual Source** | All momentum visual decisions (icon, sparkline sizes, trend colors) are defined in `momentum-visuals.ts`. No local overrides — same discipline as `recommendation-visuals.ts`. |
 
 ### Per-View Momentum Behavior
 
 | View | Question Answered | Placement | Variant | Primary Cue | Sortable? |
 |------|-------------------|-----------|---------|-------------|-----------|
-| **Flight Deck** (Service) | "Is my work compounding?" | Rightmost instrument cluster (smallest) | `full` — sparkline + headline + subtext | Sparkline shape + dailyRate | N/A |
-| **Squad Console** — Huddle (Team) | "Is the team improving?" | Trailing indicator below primary metrics | `full` — sparkline + headline + subtext | Sparkline shape + /svc delta | N/A |
+| **Flight Deck** (Service) | "Is my work compounding?" | Rightmost instrument cluster (smallest) | `full` — sparkline + direction + timeframe | Sparkline shape + direction word | N/A |
+| **Squad Console** — Huddle (Team) | "Is the team improving?" | Trailing indicator below primary metrics | `full` — sparkline + direction + timeframe | Sparkline shape + direction word | N/A |
 | **Squad Console** — Table (Team) | — | Non-interactive column | `spark` — sparkline + arrow only | Visual shape only | **No** |
 | **Mission Map** — Summary (Org) | "Is the culture spreading?" | Smaller trailing indicator | `visual` — sparkline + direction word | Sparkline shape + "gaining"/"steady"/"easing" | N/A |
 | **Mission Map** — TeamRow (Org) | — | Compact trailing cell | `spark` — sparkline + arrow only | Visual shape only | **No** |
@@ -505,6 +544,17 @@ Focus modes are configured via YAML (`focus-modes.yaml`):
 - **Pillar readiness panel:** what blocks mastery, what's closest to completion
 - **Rulepack cards:** purpose summary, drill-down to rules with implication/remediation
 - **Suggested Upgrades:** phrased as upgrades, each with Action, Impact, Effort, Evidence, Why
+
+### View 4: Flight Manual (Standards Transparency Overlay)
+
+**Goal:** Accessible from any view, surfaces protocol definitions organized as Pillar > Rulepack > Rule.
+
+**Components:**
+
+- Each rulepack shows **Ambition** (why), **Standard** (what), **Evaluation** (how — signal sources, checks, badge semantics from backend), and **Handshake** (where — direct Git edit link).
+- **Legend** tab for shared vocabulary.
+- Client-side search.
+- URL-driven deep-linking via `?manual=` params.
 
 ### Suggested Upgrade Priority Order
 
@@ -689,6 +739,23 @@ Recommendation type colors answer: **"Why is Ground Control telling me to do thi
 3. **Achievement type visibility.** Wherever upgrade recommendations appear (including alternatives), the Core/Circuit badge must be shown.
 4. **Impact/effort centralization.** Impact and effort display is defined in `apps/web/src/lib/impact-effort.ts`. Same pattern, same rules.
 5. **No color conflicts.** Non-urgent recommendation colors (friction, optimize) must not use teal, amber, red, or gray — those are reserved for state communication.
+
+### Layer 4: Trajectory (Momentum Visuals)
+
+Trajectory/momentum visuals communicate improvement direction without alarm or competition. They follow the same single-source-of-truth pattern as recommendation types and impact/effort.
+
+| Variable | Color | Meaning |
+|----------|-------|---------|
+| `--gc-trajectory` | Teal (from `--primary`) | Sparkline stroke, upward trend text |
+| `--gc-trajectory-muted` | Muted foreground | Declining/flat trend text (P-M6: no alarm) |
+
+**Implementation Rules:**
+
+1. **Single source of truth.** Momentum visual config (icon, sparkline sizes, trend colors) is defined in `apps/web/src/lib/momentum-visuals.ts`. All components import from there — no local icon choices or size overrides.
+2. **Canonical icon.** `TrendingUp` (from lucide) is the trajectory icon across all views.
+3. **Locked sparkline dimensions.** `SPARKLINE_SIZES` defines canonical `{ width, height }` per variant (`full`, `visual`, `spark`). Consumption sites reference these constants, not hardcoded numbers.
+4. **Semantic CSS variables.** Trend colors use `--gc-trajectory*` variables, not raw Tailwind classes.
+5. **No alarm state (P-M6).** Declining trend uses `--gc-trajectory-muted` (neutral), never amber/red. Corrective action comes from Vitality, not Momentum.
 
 ---
 

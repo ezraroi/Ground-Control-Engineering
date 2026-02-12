@@ -263,7 +263,8 @@ export class ReadinessAggregator {
     const teamMap = new Map(teams.map(t => [t.id, t]));
 
     // Get sparkline data for all teams using the specified trajectory window
-    const momentumHistoryByTeam = await this.getMomentumHistoryByTeam(teamIds, timeWindow);
+    // Fleet scope: momentum history scoped to active services only
+    const momentumHistoryByTeam = await this.getMomentumHistoryByTeam(teamIds, timeWindow, activeServiceIds);
     
     // V3: Get full scan data for vitality calculation per team (active services only)
     const allScansWithData = await this.getLatestScansWithData();
@@ -368,12 +369,10 @@ export class ReadinessAggregator {
     totalTeams: number,
     timeframe: MomentumTimeframe = '7d',
     pillar?: string,
-    activeServiceIds?: ReadonlySet<string>,
+    activeServiceIds: ReadonlySet<string> = new Set(),
   ): Promise<MissionMapSummary> {
     const allScans = await this.getLatestScansPerService();
-    const latestScans = activeServiceIds
-      ? allScans.filter(s => activeServiceIds.has(s.serviceId))
-      : allScans;
+    const latestScans = allScans.filter(s => activeServiceIds.has(s.serviceId));
     const now = new Date();
     const totalEvaluated = latestScans.length;
 
@@ -449,14 +448,13 @@ export class ReadinessAggregator {
     }
 
     // V2: Get sparkline data (raw values, based on timeframe) and per-service deltas for active fleet %
-    const momentumSeries = await this.getOrgMomentumHistory(timeframe);
-    const serviceDeltas = await this.getServiceDeltas(timeframe);
+    // Fleet scope: all momentum queries receive activeServiceIds — ServiceDirectory is sole fleet authority
+    const momentumSeries = await this.getOrgMomentumHistory(timeframe, activeServiceIds);
+    const serviceDeltas = await this.getServiceDeltas(timeframe, activeServiceIds);
     
     // V3: Aggregate vitality using time-based state derivation (current state, not trajectory)
     const allScansWithData = await this.getLatestScansWithData();
-    const scansWithData = activeServiceIds
-      ? allScansWithData.filter(s => activeServiceIds.has(s.serviceId))
-      : allScansWithData;
+    const scansWithData = allScansWithData.filter(s => activeServiceIds.has(s.serviceId));
     const vitality = this.aggregateOrgVitality(scansWithData, readinessDistribution);
 
     return {
@@ -471,7 +469,7 @@ export class ReadinessAggregator {
       closestWinsCount,
       coveragePct,
       lastEvalTs: lastEvalTs.toISOString(),
-      momentum: buildOrgMomentumData(momentumSeries, serviceDeltas, totalServices, timeframe),
+      momentum: buildOrgMomentumData(momentumSeries, { deltas: serviceDeltas, fleetSize: totalServices }, timeframe),
       vitality,
       coachingLabels: getOrgCoachingLabels(),
     };
@@ -1909,33 +1907,43 @@ export class ReadinessAggregator {
 
   /**
    * Get org-wide momentum history for sparkline (delegates to MomentumQueryService)
+   * Fleet scope: scoped to activeServiceIds — ServiceDirectory is sole fleet authority.
    */
-  private async getOrgMomentumHistory(timeframe: MomentumTimeframe = '7d'): Promise<number[]> {
+  private async getOrgMomentumHistory(
+    timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
+  ): Promise<number[]> {
     if (this.momentumQueryService) {
-      return this.momentumQueryService.getOrgHistory(timeframe);
+      return this.momentumQueryService.getOrgHistory(timeframe, activeServiceIds);
     }
     return [];
   }
 
   /**
    * Get per-service momentum totals for computing active fleet percentage (delegates to MomentumQueryService)
+   * Fleet scope: scoped to activeServiceIds — returns Map<serviceId, delta> with identity preserved.
    */
-  private async getServiceDeltas(timeframe: MomentumTimeframe = '7d'): Promise<number[]> {
+  private async getServiceDeltas(
+    timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
+  ): Promise<Map<string, number>> {
     if (this.momentumQueryService) {
-      return this.momentumQueryService.getServiceDeltas(timeframe);
+      return this.momentumQueryService.getServiceDeltas(timeframe, activeServiceIds);
     }
-    return [];
+    return new Map();
   }
 
   /**
    * Get momentum history by team for sparklines (delegates to MomentumQueryService)
+   * Fleet scope: scoped to activeServiceIds — ServiceDirectory is sole fleet authority.
    */
   private async getMomentumHistoryByTeam(
     teamIds: string[],
     timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
   ): Promise<Record<string, number[]>> {
     if (this.momentumQueryService) {
-      return this.momentumQueryService.getHistoryByTeam(teamIds, timeframe);
+      return this.momentumQueryService.getHistoryByTeam(teamIds, timeframe, activeServiceIds);
     }
     return {};
   }

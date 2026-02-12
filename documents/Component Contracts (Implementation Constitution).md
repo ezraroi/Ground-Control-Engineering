@@ -636,6 +636,38 @@ interface BadgeEvaluator {
 
 ---
 
+# MomentumQueryService
+
+### **Description** Historical momentum aggregation queries. Reads from the `Scan` table to compute per-service and aggregate momentum deltas across configurable timeframes.
+
+**File:** `apps/api/src/db/queries/momentum-query-service.ts`
+
+### Role & Responsibilities
+
+* **`getOrgHistory(timeframe, activeServiceIds)`** — Org-wide daily circuit totals for sparkline display.
+* **`getTeamHistory(teamId, timeframe, activeServiceIds)`** — Single-team daily circuit totals.
+* **`getHistoryByTeam(teamIds, timeframe, activeServiceIds)`** — Multi-team momentum history for org-level team sparklines.
+* **`getServiceDeltas(timeframe, activeServiceIds)`** — Per-service momentum totals as `Map<string, number>`. Preserves service identity for the domain layer to compute gaining fleet percentage.
+* **`getServiceHistory(serviceId, timeframe)`** — Single-service history (no fleet scope needed — already scoped to one service).
+* **`getMultiServiceHistory(serviceIds, timeframe)`** — Multi-service breakdown (already scoped to explicit service IDs).
+
+### Design Guidelines
+
+* **Fleet scope contract:** All aggregate methods (org, team, historyByTeam, serviceDeltas) accept `activeServiceIds: ReadonlySet<string>` as a **required** parameter. This is the fleet boundary defined by `ServiceDirectory`. Queries never define their own fleet scope.
+* **Domain boundary:** Same pattern as ScanQueryService — no catalog coupling, no awareness of `Service.isActive`. The fleet boundary is received as input, not derived from the Scan table.
+* All queries enforce `isActiveAtScan = true` as a domain invariant (historical correctness).
+* `getServiceDeltas` returns `Map<string, number>` (preserving service identity) so the domain layer can derive both numerator and denominator from the same scoped dataset.
+* Uses parameterized raw SQL (`$queryRaw`) for performance.
+
+### Must Not Break
+
+* **Fleet scope is required:** All aggregate methods must accept `activeServiceIds`. Optional fleet scope is forbidden — it allows universe mismatch between numerator and denominator.
+* **Identity preservation:** `getServiceDeltas` must return `Map<string, number>`, never `number[]`. Discarding service identity makes correct fleet filtering impossible.
+* **No catalog coupling:** Must NOT join to `Service` table or filter by `isActive`. Active-service filtering uses the `activeServiceIds` parameter.
+* **isActiveAtScan invariant:** All queries must filter `isActiveAtScan = true`.
+
+---
+
 # Recommendation Kernel
 
 ### **Description** Single source of truth for shared recommendation predicates, canonical priority order, and focus mode boosting across all recommendation engines.
@@ -998,10 +1030,11 @@ When scores are within threshold (0.01), break ties by:
 ### Design Guidelines
 
 * Reads from `ServiceState` (current-truth table), never from raw `Scan` with DISTINCT ON.
-* **Active-service filtering:** All public methods accept `activeServiceIds: ReadonlySet<string>` (provided by the controller from `ServiceDirectory`). Scan results are filtered to active services only before computing any metrics. This ensures readiness distributions, coverage percentages, and service counts use the same population as `ServiceDirectory.countServices()`.
+* **Active-service filtering:** All public methods accept `activeServiceIds: ReadonlySet<string>` (**required**, provided by the controller from `ServiceDirectory`). Scan results **and momentum queries** are filtered to active services only before computing any metrics. This ensures readiness distributions, coverage percentages, momentum counts, and service counts use the same population as `ServiceDirectory.countServices()`.
+* **Fleet scope passthrough:** `activeServiceIds` is forwarded to all `MomentumQueryService` calls (org history, service deltas, team history). Momentum queries never define their own fleet boundary.
 * Telemetry volume threshold: UNBLOCK_TELEMETRY recommendations only surfaced when >= 30% of evaluated fleet is affected (prevents isolated noise at org level).
 * Spotlight decoration via `SpotlightDecorator` (see SpotlightDecorator section).
-* Momentum trajectory via `MomentumQueryService` at org altitude (gaining fleet %).
+* Momentum trajectory via `MomentumQueryService` at org altitude (gaining fleet %). The `FleetDeltas` domain object ensures numerator and denominator derive from the same scoped dataset.
 * Fleet coverage via `computeFleetCoveragePct()` domain function — single source of truth for `coveragePct` at both org and team level.
 * View-time hydration via `ConfigResolver` — never stores config fields.
 * **Mutual exclusion by design:** Uses `classifyRulepack()` from the kernel to classify each rulepack into exactly one category (BASELINE, VITALITY, or RULE_LEVEL). Telemetry is always processed independently per-check. No post-hoc deduplication needed.
@@ -1017,6 +1050,7 @@ When scores are within threshold (0.01), break ties by:
 * **Fairness:** Teams must not be penalized for telemetry gaps.
 * **Honest UI:** Readiness/coverage must always be visible alongside aggregated views.
 * **No Momentum ranking:** Momentum must never be used for team comparison or sorting.
+* **Fleet scope required:** `activeServiceIds` is required (not optional) for all public methods. Momentum queries must receive fleet scope — they must never define their own fleet boundary.
 
 ### Momentum Exposure Contract
 
@@ -2103,7 +2137,8 @@ The Momentum system computes trajectory feedback from badge states. It is a full
 
 * **`buildMomentumData(series, timeframe, circuitCount?)`** — Service altitude: "Is my work compounding?" Raw delta display (e.g., "+280 · 7d").
 * **`buildTeamMomentumData(series, serviceCount, timeframe)`** — Team altitude: "Is the team improving?" Per-service normalized delta (e.g., "+11 /svc · 7d").
-* **`buildOrgMomentumData(series, serviceDeltas, totalServiceCount, timeframe)`** — Org altitude: "Is the culture spreading?" Gaining fleet percentage (e.g., "Gaining: 57%").
+* **`buildOrgMomentumData(series, fleet: FleetDeltas, timeframe)`** — Org altitude: "Is the culture spreading?" Gaining fleet percentage (e.g., "Gaining: 57%"). Accepts a single `FleetDeltas` object — denominator is derived from the same scoped dataset as the numerator. Separate denominator parameters are forbidden.
+* **`FleetDeltas`** — Domain interface: `{ deltas: ReadonlyMap<string, number>, fleetSize: number }`. Pre-scoped fleet momentum deltas where numerator and denominator come from the same universe. `deltas` is the per-service delta map from `MomentumQueryService.getServiceDeltas()`, `fleetSize` is the total active fleet count from `ServiceDirectory`.
 * **`calculateTrend(series)`** — Calculate trend direction by comparing recent vs earlier averages: `up` (> 10% higher), `down` (< 90%), `flat` (within 10%).
 * **`directionWord(trend)`** — Map trend to display word: up → "gaining", down → "easing", flat → "steady".
 
@@ -2112,6 +2147,7 @@ The Momentum system computes trajectory feedback from badge states. It is a full
 * Each altitude answers exactly one question — see Constitution Section 9.
 * Trend uses a 10% threshold for direction detection.
 * Direction words use neutral language: "easing" not "declining" (per non-alarming copy pattern).
+* **Fleet scope contract:** `buildOrgMomentumData` uses a single `FleetDeltas` input — `gainingServiceCount` is derived from `fleet.deltas.values()` and `serviceCount` from `fleet.fleetSize`. This structurally prevents the numerator/denominator universe mismatch that caused "1243 of 1240 services".
 
 ### Must Not Break
 
@@ -2119,6 +2155,7 @@ The Momentum system computes trajectory feedback from badge states. It is a full
 * **Altitude-specific display:** Service = raw delta, Team = per-service normalized, Org = gaining fleet %.
 * **Non-alarming language:** "easing" for down trend, never "declining" or "dropping".
 * **Pure functions:** No side effects, no database access.
+* **Single-input fleet contract:** `buildOrgMomentumData` must accept `FleetDeltas`, never separate `serviceDeltas: number[]` and `totalServiceCount: number` parameters. Separate parameters allow universe mismatch.
 
 ---
 
@@ -2147,5 +2184,55 @@ The Momentum system computes trajectory feedback from badge states. It is a full
 
 * **Immutability:** Earning rates are constants — changing them changes all historical trajectory views.
 * **Configuration consistency:** Trajectory window config must match what MomentumHistoryService and TrajectoryBuilder expect.
+
+---
+
+# Flight Manual Components
+
+### ManualOverlay
+
+- **Role:** Centered HUD overlay container for Flight Manual
+- **Location:** `apps/web/src/components/manual/ManualOverlay.tsx`
+- **Renders when:** `manual` URL param is present
+- **Behavior:** Fixed centered overlay (~80vw x 80vh), backdrop with blur, Esc to close, focus trap. Split pane: left nav (280px) + right content.
+- **Owns:** Body scroll lock, keyboard escape handler
+- **Children:** ManualNav (left), ManualContent (right)
+- **State source:** useFlightManual hook (URL-driven)
+
+### ManualNav
+
+- **Role:** Left pane navigation — search, protocol tree, legend tab
+- **Location:** `apps/web/src/components/manual/ManualNav.tsx`
+- **Behavior:** Typeahead search with client-side fuzzy matching, accordion tree (Pillar > Rulepack), tab toggle (Protocols / Legend)
+- **State source:** useFlightManual (navigation), useProtocols (data + search)
+
+### ManualContent
+
+- **Role:** Right pane content router — dispatches to target-specific renderers
+- **Location:** `apps/web/src/components/manual/ManualContent.tsx`
+- **Dispatches to:** PillarDefinition, RulepackDefinition, RuleDefinition, LegendDefinition based on ManualTarget.type
+
+### useFlightManual Hook
+
+- **Role:** Manual-specific URL state management
+- **Location:** `apps/web/src/hooks/useFlightManual.ts`
+- **Contract:** parseManualTarget/buildManualTarget for URL <-> ManualTarget conversion. openManual(target), closeManual(), navigateManual(target), isOpen, currentTarget.
+- **URL format:** `?manual=type:id` (e.g., `?manual=rulepack:ci_performance`)
+
+### useProtocols Hook
+
+- **Role:** Protocol data fetching and client-side search
+- **Location:** `apps/web/src/hooks/useProtocols.ts`
+- **Contract:** Fetches extended /config/rulepacks + /config/pillars, builds protocolTree, provides search(query) and getProtocol(target).
+- **Cache:** staleTime: Infinity (config is static)
+
+### ProtocolMetadataResolver (Backend)
+
+- **Role:** Config-layer resolver for Flight Manual evaluation metadata
+- **Location:** `apps/api/src/config/protocol-metadata-resolver.ts`
+- **Built at:** Bootstrap time (in createEngine or index.ts)
+- **Contract:** Combines CheckRegistry + GroundControlConfig to resolve per-rulepack: achievementType, signalSources, badge semantics, editUrl, rule criteria. O(1) lookup at request time.
+- **Signal resolution chain:** rule.params.contextKey > rulepack.applicableWhen.contextKey > 'unknown' (derived from YAML config only — no scattered config on check implementations)
+- **Vocabulary:** Badge semantics use canonical terms from vocabulary-provider (e.g., "Not Yet Met", "Telemetry Missing") — no freeform strings.
 
 ---

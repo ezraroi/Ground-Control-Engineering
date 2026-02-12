@@ -363,9 +363,9 @@ describe('Org API', () => {
       expect(entry.momentum).toHaveProperty('tooltipText');
       expect(entry.momentum).toHaveProperty('directionLabel');
       expect(['gaining', 'steady', 'easing']).toContain(entry.momentum.directionLabel);
-      // Team altitude: headlineLabel should be /svc, not raw aggregate
-      expect(entry.momentum.headlineLabel).toContain('/svc');
-      expect(entry.momentum.tooltipText).toContain('normalized');
+      // Team altitude: headlineLabel is direction word (P-M4)
+      expect(['gaining', 'steady', 'easing']).toContain(entry.momentum.headlineLabel);
+      expect(entry.momentum.tooltipText).toContain('/svc');
     });
 
     // ─────────────────────────────────────────────────────────────────
@@ -854,10 +854,10 @@ describe('Org API', () => {
       expect(body.momentum).toHaveProperty('tooltipText');
       expect(body.momentum).toHaveProperty('directionLabel');
       expect(['gaining', 'steady', 'easing']).toContain(body.momentum.directionLabel);
-      // Org altitude: headlineLabel should be "Gaining: X%", not raw aggregate
-      expect(body.momentum.headlineLabel).toContain('Gaining:');
-      // Momentum-only tooltip: explains gaining count without mixing in coverage
-      expect(body.momentum.tooltipText).toContain('positive momentum delta');
+      // Org altitude: headlineLabel is direction word (P-M4)
+      expect(['gaining', 'steady', 'easing']).toContain(body.momentum.headlineLabel);
+      // Momentum-only tooltip: explains fleet percentage and gaining count
+      expect(body.momentum.tooltipText).toContain('positive momentum');
       expect(body.momentum.tooltipText).not.toContain('telemetry');
     });
 
@@ -3022,6 +3022,58 @@ describe('Org API', () => {
       // Only the active service should be in the results
       expect(body.count).toBe(1);
       expect(body.services[0].serviceName).toBe('Active Svc');
+    });
+  });
+
+  // ============================================================
+  // Fleet Scope Consistency — momentum counts never exceed fleet size
+  // ============================================================
+  describe('GET /org/summary — fleet scope consistency', () => {
+    it('momentum.gainingServiceCount never exceeds totalServices (deactivated services excluded)', async () => {
+      const team = await ctx.db.group.create({ data: createTeam() });
+
+      // Create 3 active services and 2 that will be deactivated
+      const activeSvc1 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+      const activeSvc2 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+      const activeSvc3 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+      const deactivatedSvc1 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+      const deactivatedSvc2 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+
+      // Insert historical scans with circuits for ALL 5 services (positive deltas)
+      // Scans must be in the past (yesterday) to count in momentum queries
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      yesterday.setHours(12, 0, 0, 0);
+
+      for (const svc of [activeSvc1, activeSvc2, activeSvc3, deactivatedSvc1, deactivatedSvc2]) {
+        await insertScanAndState(ctx.db, {
+          serviceId: svc.id,
+          teamIdAtScan: team.id,
+          circuitCount: 5,
+          isActiveAtScan: true,
+          createdAt: yesterday,
+        });
+      }
+
+      // Deactivate 2 services — they had scans but are no longer in the active fleet
+      await ctx.db.service.update({ where: { id: deactivatedSvc1.id }, data: { isActive: false } });
+      await ctx.db.service.update({ where: { id: deactivatedSvc2.id }, data: { isActive: false } });
+
+      const res = await ctx.app.inject({
+        method: 'GET',
+        url: '/org/summary',
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+
+      // Fleet invariant: gainingServiceCount must never exceed totalServices
+      expect(body.momentum.gainingServiceCount).toBeLessThanOrEqual(body.totalServices);
+      // Only 3 active services — deactivated ones must not inflate the gaining count
+      expect(body.totalServices).toBe(3);
+      // gainingServiceCount should only include active services with positive deltas
+      expect(body.momentum.gainingServiceCount).toBeLessThanOrEqual(3);
+      expect(body.momentum.serviceCount).toBe(3);
     });
   });
 });

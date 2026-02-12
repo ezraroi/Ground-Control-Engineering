@@ -16,7 +16,7 @@ describe('Config API', () => {
   });
 
   describe('GET /config/pillars', () => {
-    it('returns pillar definitions', async () => {
+    it('returns pillar definitions with required description', async () => {
       const res = await ctx.app.inject({
         method: 'GET',
         url: '/config/pillars',
@@ -28,11 +28,14 @@ describe('Config API', () => {
       expect(body.data).toBeInstanceOf(Array);
       expect(body.data.length).toBeGreaterThan(0);
       
-      // Verify pillar shape
-      const pillar = body.data[0];
-      expect(pillar).toHaveProperty('id');
-      expect(pillar).toHaveProperty('name');
-      expect(pillar).toHaveProperty('description');
+      // Verify pillar shape — description is now required
+      for (const pillar of body.data) {
+        expect(pillar).toHaveProperty('id');
+        expect(pillar).toHaveProperty('name');
+        expect(pillar).toHaveProperty('description');
+        expect(typeof pillar.description).toBe('string');
+        expect(pillar.description.length).toBeGreaterThan(0);
+      }
     });
 
     it('returns pillars in order', async () => {
@@ -48,7 +51,7 @@ describe('Config API', () => {
   });
 
   describe('GET /config/rulepacks', () => {
-    it('returns rulepack definitions', async () => {
+    it('returns extended protocol definitions with all required fields', async () => {
       const res = await ctx.app.inject({
         method: 'GET',
         url: '/config/rulepacks',
@@ -60,14 +63,99 @@ describe('Config API', () => {
       expect(body.data).toBeInstanceOf(Array);
       expect(body.data.length).toBeGreaterThan(0);
       
-      // Verify rulepack shape
+      // Verify extended rulepack shape
       const rulepack = body.data[0];
       expect(rulepack).toHaveProperty('id');
       expect(rulepack).toHaveProperty('name');
       expect(rulepack).toHaveProperty('description');
+      expect(rulepack).toHaveProperty('rationale');
       expect(rulepack).toHaveProperty('pillarId');
       expect(rulepack).toHaveProperty('badgeType');
-      expect(rulepack).toHaveProperty('ruleCount');
+      expect(rulepack).toHaveProperty('badge');
+      expect(rulepack).toHaveProperty('evaluation');
+      expect(rulepack).toHaveProperty('editUrl');
+      expect(rulepack).toHaveProperty('rules');
+      
+      // description and rationale must be non-empty strings
+      expect(typeof rulepack.description).toBe('string');
+      expect(rulepack.description.length).toBeGreaterThan(0);
+      expect(typeof rulepack.rationale).toBe('string');
+      expect(rulepack.rationale.length).toBeGreaterThan(0);
+    });
+
+    it('each rulepack has resolved evaluation metadata', async () => {
+      const res = await ctx.app.inject({
+        method: 'GET',
+        url: '/config/rulepacks',
+      });
+
+      const body = res.json();
+      for (const rp of body.data) {
+        const { evaluation } = rp;
+        
+        // achievementType is CORE or CIRCUIT
+        expect(['CORE', 'CIRCUIT']).toContain(evaluation.achievementType);
+        
+        // signalSources is non-empty
+        expect(evaluation.signalSources).toBeInstanceOf(Array);
+        expect(evaluation.signalSources.length).toBeGreaterThan(0);
+        for (const ss of evaluation.signalSources) {
+          expect(typeof ss.contextKey).toBe('string');
+          expect(typeof ss.label).toBe('string');
+        }
+        
+        // checks array has entries
+        expect(evaluation.checks).toBeInstanceOf(Array);
+        expect(evaluation.checks.length).toBeGreaterThan(0);
+        for (const check of evaluation.checks) {
+          expect(check).toHaveProperty('ruleId');
+          expect(check).toHaveProperty('checkName');
+          expect(['STATIC', 'ROLLING']).toContain(check.windowType);
+          expect(typeof check.signalSource).toBe('string');
+        }
+        
+        // badgeSemantics has all required fields with canonical vocabulary
+        expect(evaluation.badgeSemantics).toHaveProperty('type');
+        expect(evaluation.badgeSemantics).toHaveProperty('passDescription');
+        expect(evaluation.badgeSemantics).toHaveProperty('notMetDescription');
+        expect(evaluation.badgeSemantics).toHaveProperty('blockedDescription');
+        expect(evaluation.badgeSemantics.notMetDescription).toContain('Not Yet Met');
+        expect(evaluation.badgeSemantics.blockedDescription).toContain('cannot evaluate');
+      }
+    });
+
+    it('each rulepack has a valid editUrl with master branch', async () => {
+      const res = await ctx.app.inject({
+        method: 'GET',
+        url: '/config/rulepacks',
+      });
+
+      const body = res.json();
+      for (const rp of body.data) {
+        expect(typeof rp.editUrl).toBe('string');
+        expect(rp.editUrl).toContain('/-/edit/master/');
+        expect(rp.editUrl).toContain('.yaml');
+      }
+    });
+
+    it('each rulepack has rules with criteria', async () => {
+      const res = await ctx.app.inject({
+        method: 'GET',
+        url: '/config/rulepacks',
+      });
+
+      const body = res.json();
+      for (const rp of body.data) {
+        expect(rp.rules).toBeInstanceOf(Array);
+        expect(rp.rules.length).toBeGreaterThan(0);
+        
+        for (const rule of rp.rules) {
+          expect(rule).toHaveProperty('ruleId');
+          expect(rule).toHaveProperty('name');
+          expect(rule).toHaveProperty('impact');
+          expect(rule).toHaveProperty('effort');
+        }
+      }
     });
 
     it('rulepacks reference valid pillars', async () => {
@@ -124,7 +212,7 @@ describe('Config API', () => {
   });
 
   describe('GET /config/vocabulary', () => {
-    it('returns all vocabulary categories', async () => {
+    it('returns all vocabulary categories including Flight Manual fields', async () => {
       const res = await ctx.app.inject({
         method: 'GET',
         url: '/config/vocabulary',
@@ -143,6 +231,16 @@ describe('Config API', () => {
       expect(body).toHaveProperty('impactLevels');
       expect(body).toHaveProperty('effortLevels');
       expect(body).toHaveProperty('coachingTopics');
+      expect(body).toHaveProperty('evidenceConclusionStates');
+      expect(body).toHaveProperty('signalLabels');
+
+      // signalLabels has expected structure
+      expect(body.signalLabels).toBeInstanceOf(Array);
+      expect(body.signalLabels.length).toBeGreaterThan(0);
+      for (const sl of body.signalLabels) {
+        expect(typeof sl.contextKey).toBe('string');
+        expect(typeof sl.label).toBe('string');
+      }
     });
 
     it('each entry has id, label, and description', async () => {

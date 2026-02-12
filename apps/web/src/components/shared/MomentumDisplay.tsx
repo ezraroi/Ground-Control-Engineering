@@ -4,6 +4,8 @@
 // Pure renderer: the backend provides all display text via headlineLabel,
 // subtextLabel, tooltipText, and directionLabel. This component has zero domain logic.
 //
+// Visual config (icon, colors, sparkline sizes) comes from momentum-visuals.ts (P-M9).
+//
 // Variants (P-M8 gradient — shape over numbers at higher altitudes):
 //   full   — sparkline + headline + subtext + InfoTooltip (service cockpit, team huddle)
 //   visual — sparkline + directionLabel word + tooltip    (org summary)
@@ -12,6 +14,7 @@
 import { cn } from '@/lib/utils';
 import { Sparkline } from './Sparkline';
 import { Tooltip, TooltipTrigger, TooltipContent, InfoTooltip } from '@/components/ui/tooltip';
+import { trendArrow, getTrendColor, SPARKLINE_COLOR } from '@/lib/momentum-visuals';
 import type { MomentumData } from '@ground-control/shared';
 
 interface MomentumDisplayProps {
@@ -25,26 +28,6 @@ interface MomentumDisplayProps {
   sparklineHeight?: number;
   /** Additional className */
   className?: string;
-}
-
-/** Trend arrow character for spark variant */
-function trendArrow(trend: 'up' | 'down' | 'flat'): string {
-  switch (trend) {
-    case 'up': return '↑';
-    case 'down': return '↓';
-    case 'flat': return '→';
-  }
-}
-
-/** Trend color class (P-M6: no alarm state — declining uses neutral, not amber) */
-function getTrendColor(trend: 'up' | 'down' | 'flat'): string {
-  switch (trend) {
-    case 'up':
-      return 'text-primary';
-    case 'down':
-    case 'flat':
-      return 'text-muted-foreground';
-  }
 }
 
 /** Tooltip detail block shared by spark and visual variants */
@@ -78,8 +61,8 @@ function TooltipDetail({ momentum }: { momentum: MomentumData }) {
 export function MomentumDisplay({
   momentum,
   variant = 'full',
-  sparklineWidth = 80,
-  sparklineHeight = 24,
+  sparklineWidth,
+  sparklineHeight,
   className,
 }: MomentumDisplayProps) {
   if (!momentum) {
@@ -100,7 +83,7 @@ export function MomentumDisplay({
                 data={series}
                 width={sparklineWidth}
                 height={sparklineHeight}
-                className="text-primary"
+                strokeColor={SPARKLINE_COLOR}
               />
             )}
             <span className={cn('text-xs font-medium', trendColor)}>
@@ -126,7 +109,7 @@ export function MomentumDisplay({
                 data={series}
                 width={sparklineWidth}
                 height={sparklineHeight}
-                className="text-primary"
+                strokeColor={SPARKLINE_COLOR}
               />
             )}
             <span className={cn('text-sm font-medium capitalize', trendColor)}>
@@ -152,13 +135,13 @@ export function MomentumDisplay({
           data={series}
           width={sparklineWidth}
           height={sparklineHeight}
-          className="text-primary"
+          strokeColor={SPARKLINE_COLOR}
         />
       )}
 
       {/* Line 1: Headline — the one metric that answers the altitude question */}
       <div className="flex items-center gap-1">
-        <span className="text-sm font-medium text-foreground">
+        <span className="text-sm font-medium text-foreground capitalize">
           {headlineLabel}
         </span>
         {/* P-M3: Inspectability — one-interaction explanation */}
