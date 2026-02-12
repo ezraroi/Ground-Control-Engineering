@@ -1,0 +1,21 @@
+# .af/deployments/ground-control-app/environments/production/euw1/service.yaml
+# Kubernetes Service for Ground Control
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ground-control-default
+  labels:
+    platform.appsflyer.com/application: ground-control-default
+    platform.appsflyer.com/deployment_service_target: main
+    platform.appsflyer.com/project: ground-control
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    platform.appsflyer.com/application: ground-control-default
+    platform.appsflyer.com/deployment_service_target: main
+    platform.appsflyer.com/project: ground-control

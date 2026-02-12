@@ -1,5 +1,5 @@
 ---
-description: Visual consistency rules for recommendation types, achievement badges, and color system.
+description: Visual consistency rules for recommendation types, achievement badges, momentum/trajectory, and color system.
 alwaysApply: true
 ---
 
@@ -20,11 +20,21 @@ When working with upgrade recommendation types (PROTECT_VITALITY, UNBLOCK_TELEME
 
 6. **Impact and effort display** uses `IMPACT_CONFIG` and `EFFORT_CONFIG` from `@/lib/impact-effort`. Same single-source pattern — never define local impact/effort badge maps.
 
+## Momentum/Trajectory Visuals — Single Source of Truth (P-M9)
+
+When working with momentum/trajectory display:
+
+7. **Never define local trajectory icons, sparkline sizes, or trend colors.** Always import from `@/lib/momentum-visuals`.
+8. **The canonical icon is `TRAJECTORY_ICON` (TrendingUp)** — used across all views. Never use `Plane` or other icons for trajectory.
+9. **Sparkline dimensions are locked per variant** in `SPARKLINE_SIZES` (`full`, `visual`, `spark`). Never hardcode width/height numbers for momentum sparklines.
+10. **Trend colors use `--gc-trajectory*` CSS variables.** Declining trend uses `--gc-trajectory-muted` (neutral), never amber/red (P-M6).
+
 ## Color System Layers
 
-Ground Control uses a three-layer semantic color model:
+Ground Control uses a four-layer semantic color model:
 - **Layer 1 (State):** `--gc-flight-ready`, `--gc-preflight`, `--gc-telemetry-missing`, `--gc-nominal`, `--gc-degrading`, `--gc-down`
 - **Layer 2 (Achievement):** Core = sky, Circuit = violet (via AchievementBadge component)
 - **Layer 3 (Recommendation):** `--gc-rec-vitality`, `--gc-rec-telemetry`, `--gc-rec-baseline`, `--gc-rec-friction`, `--gc-rec-optimize`
+- **Layer 4 (Trajectory):** `--gc-trajectory`, `--gc-trajectory-muted`
 
 Non-urgent recommendation colors (friction, optimize) must not use teal, amber, red, or gray — those are reserved for state communication.

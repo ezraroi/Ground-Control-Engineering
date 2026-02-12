@@ -62,6 +62,6 @@ RUN npm ci --workspace=apps/api --omit=dev --ignore-scripts
 
 USER api
 
-EXPOSE 3001
+EXPOSE 8080
 
 CMD ["node", "apps/api/dist/index.js"]

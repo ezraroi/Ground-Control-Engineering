@@ -1,0 +1,25 @@
+# .af/deployments/ground-control-infra/environments/production/euw1/rds-postgres.yaml
+# RDS PostgreSQL instance for Ground Control
+
+apiVersion: rds.services.k8s.aws/v1alpha1
+kind: DBInstance
+metadata:
+  name: ground-control-db
+spec:
+  dbInstanceClass: db.t4g.medium
+  dbInstanceIdentifier: ground-control-db
+  engine: postgres
+  engineVersion: "17.6"
+  allocatedStorage: 50
+  storageEncrypted: true
+  multiAZ: true
+  dbName: groundcontrol
+  masterUsername: groundcontrol
+  masterUserPassword:
+    name: gc-db-credentials
+    key: password
+  vpcSecurityGroupRefs:
+    - from:
+        name: ground-control-rds-sg
+  backupRetentionPeriod: 7
+  deletionProtection: true

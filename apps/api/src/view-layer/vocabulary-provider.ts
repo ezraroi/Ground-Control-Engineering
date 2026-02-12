@@ -110,7 +110,7 @@ const READINESS_STATE_VOCABULARY: Record<ReadinessState, VocabularyEntry> = {
     description: 'Some required protocols are below baseline.',
   },
   telemetry_missing: {
-    label: 'Signals Missing',
+    label: 'Telemetry Missing',
     description: 'Cannot evaluate — telemetry sources are not connected.',
   },
 };
@@ -180,7 +180,7 @@ const PROTOCOL_STATE_VOCABULARY: Record<ProtocolState, VocabularyEntry> = {
     description: 'Protocol has not yet reached the required baseline.',
   },
   telemetry_missing: {
-    label: 'Signals Missing',
+    label: 'Telemetry Missing',
     description: 'Cannot evaluate — required signals are not connected.',
   },
   not_applicable: {
@@ -263,7 +263,7 @@ const EVIDENCE_CONCLUSION_VOCABULARY: Record<EvidenceConclusionState, Vocabulary
     description: 'Criteria are met with caveats.',
   },
   blocked: {
-    label: 'Signals Missing',
+    label: 'Telemetry Missing',
     description: 'Required signals are not connected — cannot evaluate.',
   },
   not_applicable: {
@@ -538,7 +538,7 @@ export function getSignalLabel(contextKey: string): string {
  */
 export function getBlockedSignalLabel(errorKind?: string): string {
   if (errorKind === 'COLLECTOR_FAILED') return 'Collector Failed';
-  return 'Signals Missing';
+  return 'Telemetry Missing';
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -631,6 +631,7 @@ export interface VocabularyResponse {
   effortLevels: Array<{ id: EffortLevel } & VocabularyEntry>;
   evidenceConclusionStates: Array<{ id: EvidenceConclusionState } & VocabularyEntry>;
   coachingTopics: Array<{ id: CoachingTopic } & TopicVocabulary>;
+  signalLabels: Array<{ contextKey: string; label: string }>;
 }
 
 function recordToArray<K extends string>(record: Record<K, VocabularyEntry>): Array<{ id: K } & VocabularyEntry> {
@@ -653,5 +654,9 @@ export function getFullVocabulary(): VocabularyResponse {
     effortLevels: recordToArray(EFFORT_LEVEL_VOCABULARY),
     evidenceConclusionStates: recordToArray(EVIDENCE_CONCLUSION_VOCABULARY),
     coachingTopics: getAllCoachingTopics(),
+    signalLabels: Object.entries(SIGNAL_LABEL_VOCABULARY).map(([contextKey, label]) => ({
+      contextKey,
+      label,
+    })),
   };
 }

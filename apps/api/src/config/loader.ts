@@ -127,6 +127,22 @@ function loadPillars(configDir: string): PillarConfig[] {
 /**
  * Load and validate all rulepacks from rulepacks/ directory
  */
+/**
+ * Map of rulepackId -> relative source file path (for Flight Manual editUrl generation)
+ * Populated during loadRulepacks, consumed by ProtocolMetadataResolver
+ */
+const rulepackSourceFiles = new Map<string, string>();
+
+/** Get the source file path for a rulepack (relative to repo root) */
+export function getRulepackSourceFile(rulepackId: string): string | undefined {
+  return rulepackSourceFiles.get(rulepackId);
+}
+
+/** Get all rulepack source file mappings */
+export function getAllRulepackSourceFiles(): ReadonlyMap<string, string> {
+  return rulepackSourceFiles;
+}
+
 function loadRulepacks(configDir: string): RulepackConfig[] {
   const rulepacksDir = join(configDir, 'rulepacks');
   const rulepacks: RulepackConfig[] = [];
@@ -140,6 +156,8 @@ function loadRulepacks(configDir: string): RulepackConfig[] {
       const raw = yaml.load(content);
       const validated = RulepackFileSchema.parse(raw);
       rulepacks.push(validated);
+      // Record source file path for Flight Manual editUrl generation
+      rulepackSourceFiles.set(validated.id, `apps/api/src/config/rulepacks/${file}`);
       logger.debug({ id: validated.id, file }, 'Loaded rulepack');
     }
     

@@ -230,7 +230,7 @@ export interface ApplicableWhen {
 export interface RulepackConfig {
   id: string;
   name: string;
-  description?: string;
+  description: string;      // Required — surfaced in Flight Manual Ambition section
   pillarId: string;
   weight?: number;          // For scoring (default: 100)
   
@@ -246,8 +246,8 @@ export interface RulepackConfig {
   /** Optional icon identifier for Cores display (lucide icon name, e.g., 'rocket', 'shield') */
   icon?: string;
   
-  /** Optional rationale for Cores tooltip ("Why it matters" - 1 line) */
-  rationale?: string;
+  /** Rationale: "Why this matters" — surfaced in Flight Manual Ambition section */
+  rationale: string;
   
   /**
    * V3: Optional per-rulepack vitality thresholds for CIRCUIT achievements

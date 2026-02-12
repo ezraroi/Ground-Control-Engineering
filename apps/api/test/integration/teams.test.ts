@@ -1209,6 +1209,46 @@ describe('Teams API', () => {
       // pillarReadiness.totalServices = evaluated-and-active count
       expect(body.pillarReadiness.totalServices).toBe(2);
     });
+
+    it('deactivated services do not inflate team momentum counts (fleet scope consistency)', async () => {
+      const team = await ctx.db.group.create({ data: createTeam({ displayName: 'Fleet Scope Team' }) });
+
+      // Create 2 active + 1 to-be-deactivated service
+      const activeSvc1 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+      const activeSvc2 = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+      const deactivatedSvc = await ctx.db.service.create({ data: createService({ ownerTeamId: team.id }) });
+
+      // Insert historical scans with circuits for ALL 3 services (positive deltas)
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      yesterday.setHours(12, 0, 0, 0);
+
+      for (const svc of [activeSvc1, activeSvc2, deactivatedSvc]) {
+        await insertScanAndState(ctx.db, {
+          serviceId: svc.id,
+          teamIdAtScan: team.id,
+          circuitCount: 5,
+          isActiveAtScan: true,
+          createdAt: yesterday,
+        });
+      }
+
+      // Deactivate one service — its historical scans should not affect momentum
+      await ctx.db.service.update({ where: { id: deactivatedSvc.id }, data: { isActive: false } });
+
+      const res = await ctx.app.inject({
+        method: 'GET',
+        url: `/teams/${encodeId(team.id)}/huddle`,
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+
+      // Fleet scope: only 2 active services should be counted
+      expect(body.totalServices).toBe(2);
+      // Momentum should only reflect active services
+      expect(body.momentum.serviceCount).toBe(2);
+    });
   });
 
   // ============================================================

@@ -440,11 +440,11 @@ describe('VocabularyProvider - getBlockedSignalLabel', () => {
     expect(getBlockedSignalLabel('COLLECTOR_FAILED')).toBe('Collector Failed');
   });
 
-  it('returns "Signals Missing" for undefined errorKind', () => {
-    expect(getBlockedSignalLabel(undefined)).toBe('Signals Missing');
+  it('returns "Telemetry Missing" for undefined errorKind', () => {
+    expect(getBlockedSignalLabel(undefined)).toBe('Telemetry Missing');
   });
 
-  it('returns "Signals Missing" for unknown errorKind', () => {
-    expect(getBlockedSignalLabel('NOT_APPLICABLE')).toBe('Signals Missing');
+  it('returns "Telemetry Missing" for unknown errorKind', () => {
+    expect(getBlockedSignalLabel('NOT_APPLICABLE')).toBe('Telemetry Missing');
   });
 });

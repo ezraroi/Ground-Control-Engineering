@@ -9,3 +9,5 @@ export * from './useConfig';
 export * from './useViewState';
 export * from './useSpotlight';
 export * from './useVitalityBrief';
+export * from './useFlightManual';
+export * from './useProtocols';

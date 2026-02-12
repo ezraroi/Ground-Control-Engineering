@@ -104,8 +104,8 @@ export const MomentumDataSchema = z.object({
   trend: MomentumTrendSchema.describe('Trend direction: up/down/flat'),
   dailyRate: z.number().describe('Current daily momentum rate'),
   // Display labels (backend-computed, altitude-aware)
-  headlineLabel: z.string().describe('Primary metric text for the altitude question'),
-  subtextLabel: z.string().describe('Secondary context line (delta + timeframe)'),
+  headlineLabel: z.string().describe('Direction word at all altitudes (P-M4: direction over magnitude)'),
+  subtextLabel: z.string().describe('Secondary context line (timeframe + trend arrow)'),
   tooltipText: z.string().describe('Human-readable explanation of what drives this momentum (P-M3 inspectability)'),
   directionLabel: z.string().describe('One-word direction label (P-M8): gaining/steady/easing'),
   // Raw altitude-aware fields (optional, for data consumers)

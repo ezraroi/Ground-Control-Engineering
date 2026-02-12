@@ -4,6 +4,7 @@
 import type { FastifyInstance, FastifyPluginCallback } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { GroundControlConfig } from '../../config/loader.js';
+import type { ProtocolMetadataResolver } from '../../config/protocol-metadata-resolver.js';
 import {
   ListPillarsResponseSchema,
   ListRulepacksResponseSchema,
@@ -12,7 +13,12 @@ import {
 } from '../schemas/index.js';
 import { getFullVocabulary } from '../../view-layer/vocabulary-provider.js';
 
-export function configController(config: GroundControlConfig): FastifyPluginCallback {
+interface ConfigControllerDeps {
+  config: GroundControlConfig;
+  protocolMetadata: ProtocolMetadataResolver;
+}
+
+export function configController({ config, protocolMetadata }: ConfigControllerDeps): FastifyPluginCallback {
   return async function (fastify: FastifyInstance): Promise<void> {
     const app = fastify.withTypeProvider<ZodTypeProvider>();
 
@@ -36,26 +42,19 @@ export function configController(config: GroundControlConfig): FastifyPluginCall
       };
     });
 
-    // GET /config/rulepacks - Returns rulepack definitions
+    // GET /config/rulepacks - Returns extended protocol definitions for Flight Manual
     app.get('/rulepacks', {
       schema: {
         tags: ['config'],
-        summary: 'List rulepacks',
-        description: 'Returns all rulepack definitions for rendering badge icons and tooltips.',
+        summary: 'List rulepacks (protocol definitions)',
+        description: 'Returns all rulepack definitions with full protocol metadata: evaluation physics, badge semantics, signal sources, editUrl, and rules with criteria.',
         response: {
           200: ListRulepacksResponseSchema,
         },
       },
     }, async () => {
       return {
-        data: config.rulepacks.map(r => ({
-          id: r.id,
-          name: r.name,
-          description: r.description,
-          pillarId: r.pillarId,
-          badgeType: r.badge.type,
-          ruleCount: r.rules.length,
-        })),
+        data: protocolMetadata.getAll(),
       };
     });
 

@@ -9,6 +9,7 @@ import { registerBuiltinCollectors } from './collectors/index.js';
 import { registerBuiltinChecks } from './checks/index.js';
 import { Enricher } from '../enrichment/enricher.js';
 import { ScoringPolicyV1 } from '../enrichment/scoring-policy.js';
+import { ProtocolMetadataResolver } from '../config/protocol-metadata-resolver.js';
 import { createLogger } from '../lib/logger.js';
 
 const logger = createLogger('engine-bootstrap');
@@ -17,6 +18,7 @@ export interface Engine {
   orchestrator: Orchestrator;
   collectorRegistry: CollectorRegistry;
   checkRegistry: CheckRegistry;
+  protocolMetadata: ProtocolMetadataResolver;
 }
 
 /**
@@ -84,11 +86,19 @@ export function createEngine(config: GroundControlConfig): Engine {
     scoringPolicy,
   );
 
+  // Build Flight Manual protocol metadata (static, resolved at bootstrap)
+  const protocolMetadata = new ProtocolMetadataResolver(
+    checkRegistry,
+    config.rulepacks,
+    config.pillars,
+  );
+
   logger.info('Engine initialized');
 
   return {
     orchestrator,
     collectorRegistry,
     checkRegistry,
+    protocolMetadata,
   };
 }

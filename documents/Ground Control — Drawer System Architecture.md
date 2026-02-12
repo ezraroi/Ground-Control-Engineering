@@ -49,6 +49,19 @@ This maps directly to Ground Control's coaching posture: we show the raw telemet
 
 ---
 
+## Drawers vs Manual Overlay
+
+| Aspect | Drawers | Manual Overlay |
+|--------|---------|----------------|
+| **Purpose** | Contextual evidence and briefs | Global standards transparency |
+| **Layout** | Right-panel sliding drawer | Centered HUD overlay |
+| **Trigger** | `?drawer=` URL param | `?manual=` URL param |
+| **Use case** | Drill-down on evidence, upgrade advisory, briefs | Browse protocol definitions, vocabulary, legend |
+
+**Mutual exclusion:** When the manual overlay is open, it visually supersedes drawers (higher z-index). Both params can coexist in the URL, but the view renders only one at a time — manual takes priority.
+
+---
+
 ## URL Routing Contract
 
 All drawer state is URL-driven via the `?drawer=` query parameter. This enables:
@@ -382,7 +395,7 @@ A dedicated view-domain enum defined in `enums.ts`:
 | `passed` | Passed | Evaluation criteria are satisfied. |
 | `failed` | Not Yet Met | Evaluation criteria are not yet met. |
 | `warning` | Warning | Criteria are met with caveats. |
-| `blocked` | Signals Missing | Required signals are not connected -- cannot evaluate. |
+| `blocked` | Telemetry Missing | Required signals are not connected -- cannot evaluate. |
 | `not_applicable` | Not Applicable | This evaluation does not apply to this service. |
 
 ### Mapping

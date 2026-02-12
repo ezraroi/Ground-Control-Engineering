@@ -136,19 +136,17 @@ export class TeamConsoleAggregator {
    * Get team huddle data for the orientation panel
    *
    * @param totalServices — honest count from service directory (not scan-based)
-   * @param activeServiceIds — active service IDs from ServiceDirectory; inactive scans excluded
+   * @param activeServiceIds — active service IDs from ServiceDirectory; fleet scope is required
    */
   async getHuddle(
     teamId: string,
     teamName: string,
     totalServices: number,
     timeframe: MomentumTimeframe = '7d',
-    activeServiceIds?: ReadonlySet<string>,
+    activeServiceIds: ReadonlySet<string> = new Set(),
   ): Promise<TeamHuddle> {
     const allScans = await this.getLatestScansForTeam(teamId);
-    const scans = activeServiceIds
-      ? allScans.filter(s => activeServiceIds.has(s.serviceId))
-      : allScans;
+    const scans = allScans.filter(s => activeServiceIds.has(s.serviceId));
 
     if (scans.length === 0) {
       return this.emptyHuddle(teamId, teamName, totalServices, timeframe);
@@ -177,8 +175,8 @@ export class TeamConsoleAggregator {
     // Find top blocker
     const topBlocker = this.findTopBlocker(scans);
 
-    // Get momentum history based on timeframe
-    const momentumSeries = await this.getTeamMomentumHistory(teamId, timeframe);
+    // Get momentum history based on timeframe — scoped to active fleet
+    const momentumSeries = await this.getTeamMomentumHistory(teamId, timeframe, activeServiceIds);
 
     // Compute per-pillar readiness distributions from service-level data
     const pillarIds = this.pillars.map(p => p.id);
@@ -203,7 +201,7 @@ export class TeamConsoleAggregator {
         distributions: pillarDistributions,
         pillarOrder: pillarIds,
         pillarNames: Object.fromEntries(this.pillars.map(p => [p.id, p.name])),
-        pillarDescriptions: Object.fromEntries(this.pillars.map(p => [p.id, p.description ?? ''])),
+        pillarDescriptions: Object.fromEntries(this.pillars.map(p => [p.id, p.description])),
         totalServices: scans.length,
       },
       coachingLabels: getOrgCoachingLabels(),
@@ -907,19 +905,18 @@ export class TeamConsoleAggregator {
   }
 
   /**
-   * Get momentum history for a team
+   * Get momentum history for a team — scoped to active fleet.
    * Computes daily momentum from badge states: (circuits × 10) per day
    * Note: Core bursts require comparing consecutive days - simplified here to Circuit daily only
-   * 
-   * @param teamId - Team ID
-   * @param timeframe - Trajectory window (defaults to '7d')
+   * Fleet scope: scoped to activeServiceIds — ServiceDirectory is sole fleet authority.
    */
   private async getTeamMomentumHistory(
     teamId: string,
-    timeframe: MomentumTimeframe = '7d',
+    timeframe: MomentumTimeframe,
+    activeServiceIds: ReadonlySet<string>,
   ): Promise<number[]> {
     if (this.momentumQueryService) {
-      return this.momentumQueryService.getTeamHistory(teamId, timeframe);
+      return this.momentumQueryService.getTeamHistory(teamId, timeframe, activeServiceIds);
     }
     return [];
   }
@@ -1298,7 +1295,7 @@ export class TeamConsoleAggregator {
         distributions: {},
         pillarOrder: pillarIds,
         pillarNames: Object.fromEntries(this.pillars.map(p => [p.id, p.name])),
-        pillarDescriptions: Object.fromEntries(this.pillars.map(p => [p.id, p.description ?? ''])),
+        pillarDescriptions: Object.fromEntries(this.pillars.map(p => [p.id, p.description])),
         totalServices: 0,
       },
       coachingLabels: getOrgCoachingLabels(),

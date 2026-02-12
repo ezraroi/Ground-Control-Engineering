@@ -39,9 +39,9 @@ export interface MomentumData {
   dailyRate: number;
 
   // ── Display labels (backend-computed, altitude-aware) ──────────
-  /** Primary metric text — the one number that answers the altitude question */
+  /** Primary display text — direction word at all altitudes (P-M4: direction over magnitude) */
   headlineLabel: string;
-  /** Secondary context line (delta + timeframe) */
+  /** Secondary context line (timeframe + trend arrow) */
   subtextLabel: string;
   /** Human-readable explanation of what drives this momentum (P-M3 inspectability) */
   tooltipText: string;

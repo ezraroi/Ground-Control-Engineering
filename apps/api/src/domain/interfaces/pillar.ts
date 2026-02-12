@@ -9,5 +9,5 @@
 export interface PillarConfig {
   id: string;
   name: string;
-  description?: string;
+  description: string;      // Required — surfaced in Flight Manual
 }

@@ -129,13 +129,14 @@ It reflects the daily rate from active Circuits and must not introduce new jargo
 
 These are separate concepts and must not be conflated in UI or documentation.
 
-**Momentum Display Principles (P-M1 through P-M7):**
+**Momentum Display Principles (P-M1 through P-M9):**
 
 See [Product Definition Section 6 — Momentum Display Principles](./Product_Definition_Ground_Control_V4.md) for the full table. Key rules for copy/UX review:
 
 - **P-M2 Non-Competitive:** Momentum must never be sortable, rankable, or comparable between entities.
 - **P-M3 Inspectable:** Every Momentum number must be explainable in one hover/click (e.g., "3 active circuits x 10/day").
 - **P-M6 No Alarm State:** Declining trend uses neutral color (muted foreground), not amber/red. The warning comes from Vitality, not Momentum.
+- **P-M9 Single Visual Source:** All momentum visual decisions (icon, sparkline sizes, trend colors) are defined in `momentum-visuals.ts`. No local overrides.
 
 ---
 
@@ -220,6 +221,11 @@ When user actions influence how the system is experienced:
 - UI may display a banner and badge for affected recommendations, but must never present spotlight as mandatory compliance.  
 - No leaderboards or ranking tied to spotlight participation.
 
+### P11) Standards Transparency
+
+- The Flight Manual overlay provides read-only access to protocol definitions, evaluation physics, and vocabulary.  
+- It is a centered HUD (not a drawer), URL-driven via `?manual=` params, and accessible from any view via the CommandBar or contextual entry points on pillar labels, rulepack names, and achievement badges.
+
 ---
 
 ## 5. Theme Constraints (Medium Stability)
@@ -231,7 +237,8 @@ When user actions influence how the system is experienced:
 - Shape naming (Ground Control, Mission Map, Flight Deck, Squad Console)  
 - Add subtle visual accents (telemetry vibe)  
 - Add occasional celebratory lines (Tier C only)  
-- Use Momentum visuals (glow/pulse/fade) to support vitality comprehension
+- Use Momentum visuals (glow/pulse/fade) to support vitality comprehension  
+- Reward engineer curiosity via a styled console boot sequence (hidden channel, not product UI — see Product Definition D.2)
 
 ### What the Theme Must Not Do
 
@@ -325,6 +332,7 @@ Before shipping UI/copy changes, confirm:
 | Org Main View | **Mission Map** | Teams/Groups overview |
 | Team View | **Squad Console** | Planning + reflection |
 | Service View | **Flight Deck** | Status + upgrade workshop |
+| Standards Overlay | **Flight Manual** | Protocol definitions + evaluation physics |
 | Pillar Focus (future) | **System Console** | Pillar-wide drilldown |
 | TV/Wall Mode (future) | **Mission Broadcast** | Display mode |
 

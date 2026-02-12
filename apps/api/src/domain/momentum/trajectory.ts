@@ -115,8 +115,9 @@ export function generateEmptyMomentumData(
  * Build MomentumData for service altitude (Flight Deck)
  *
  * Answers: "Is my work compounding?"
- * Headline: daily rate (e.g. "70/day")
- * Subtext: raw delta over window (e.g. "+280 · 7d ↑")
+ * Headline: direction word (e.g. "gaining")
+ * Subtext: timeframe + trend arrow (e.g. "7d ↑")
+ * Tooltip: circuit breakdown + delta for P-M3 inspectability
  */
 export function buildMomentumData(
   series: number[],
@@ -126,8 +127,8 @@ export function buildMomentumData(
   const { delta, trend, dailyRate } = computeBase(series, timeframe);
 
   const tooltipText = circuitCount !== undefined
-    ? `${circuitCount} nominal circuit${circuitCount !== 1 ? 's' : ''} × 10/day = ${dailyRate}/day`
-    : `Daily rate: ${dailyRate}/day`;
+    ? `${circuitCount} nominal circuit${circuitCount !== 1 ? 's' : ''} × 10/day = ${dailyRate}/day. +${delta} over ${timeframe}.`
+    : `Daily rate: ${dailyRate}/day. +${delta} over ${timeframe}.`;
 
   return {
     timeframe,
@@ -135,8 +136,8 @@ export function buildMomentumData(
     delta,
     trend,
     dailyRate,
-    headlineLabel: `${dailyRate}/day`,
-    subtextLabel: `+${delta} · ${timeframe} ${trendArrow(trend)}`,
+    headlineLabel: directionWord(trend),
+    subtextLabel: `${timeframe} ${trendArrow(trend)}`,
     tooltipText,
     directionLabel: directionWord(trend),
   };
@@ -146,8 +147,9 @@ export function buildMomentumData(
  * Build MomentumData for team altitude (Squad Console)
  *
  * Answers: "Is the team improving?"
- * Headline: normalized per-service delta (e.g. "+11 /svc")
- * Subtext: window + service count context (e.g. "across 15 services · 7d ↑")
+ * Headline: direction word (e.g. "gaining")
+ * Subtext: timeframe + trend arrow (e.g. "7d ↑")
+ * Tooltip: normalized /svc delta + service count for P-M3 inspectability
  */
 export function buildTeamMomentumData(
   series: number[],
@@ -168,34 +170,45 @@ export function buildTeamMomentumData(
     dailyRate,
     deltaPerService,
     serviceCount,
-    headlineLabel: `+${deltaPerService} /svc`,
+    headlineLabel: directionWord(trend),
     subtextLabel: `${timeframe} ${trendArrow(trend)}`,
-    tooltipText: `Team trajectory normalized across ${serviceCount} service${serviceCount !== 1 ? 's' : ''}. Not a score.`,
+    tooltipText: `+${deltaPerService} /svc across ${serviceCount} service${serviceCount !== 1 ? 's' : ''} over ${timeframe}. Not a score.`,
     directionLabel: directionWord(trend),
   };
+}
+
+// ── Fleet scope ─────────────────────────────────────────────────
+
+/** Pre-scoped fleet momentum deltas — numerator and denominator from the same universe */
+export interface FleetDeltas {
+  /** Per-service deltas, scoped to active fleet by ServiceDirectory */
+  readonly deltas: ReadonlyMap<string, number>;
+  /** Total active fleet count from ServiceDirectory — the honest denominator */
+  readonly fleetSize: number;
 }
 
 /**
  * Build MomentumData for org altitude (Mission Map)
  *
  * Answers: "Is the culture spreading?"
- * Headline: gaining fleet percentage (e.g. "Gaining: 57%")
- * Subtext: service count context (e.g. "681 of 1200 services · 7d ↑")
+ * Headline: direction word (e.g. "gaining")
+ * Subtext: timeframe + trend arrow (e.g. "7d ↑")
+ * Tooltip: fleet percentage + service counts for P-M3 inspectability
  *
- * Uses totalServiceCount (the real org-wide count from service directory)
- * as the denominator — honest percentage per Charter §3.
+ * Fleet scope contract: both numerator (gainingServiceCount) and denominator
+ * (fleetSize) derive from the same FleetDeltas input — universe mismatch
+ * is structurally unrepresentable.
  */
 export function buildOrgMomentumData(
   series: number[],
-  serviceDeltas: number[],
-  totalServiceCount: number,
+  fleet: FleetDeltas,
   timeframe: MomentumTimeframe = '7d',
 ): MomentumData {
   const { delta, trend, dailyRate } = computeBase(series, timeframe);
 
-  const gainingServiceCount = serviceDeltas.filter(d => d > 0).length;
-  const gainingFleetPct = totalServiceCount > 0
-    ? Math.round((gainingServiceCount / totalServiceCount) * 100)
+  const gainingServiceCount = [...fleet.deltas.values()].filter(d => d > 0).length;
+  const gainingFleetPct = fleet.fleetSize > 0
+    ? Math.round((gainingServiceCount / fleet.fleetSize) * 100)
     : 0;
   return {
     timeframe,
@@ -205,10 +218,10 @@ export function buildOrgMomentumData(
     dailyRate,
     gainingFleetPct,
     gainingServiceCount,
-    serviceCount: totalServiceCount,
-    headlineLabel: `Gaining: ${gainingFleetPct}%`,
-    subtextLabel: `${gainingServiceCount} of ${totalServiceCount} services · ${timeframe} ${trendArrow(trend)}`,
-    tooltipText: `${gainingServiceCount} of ${totalServiceCount} services with positive momentum delta over ${timeframe}.`,
+    serviceCount: fleet.fleetSize,
+    headlineLabel: directionWord(trend),
+    subtextLabel: `${timeframe} ${trendArrow(trend)}`,
+    tooltipText: `${gainingFleetPct}% of fleet gaining — ${gainingServiceCount} of ${fleet.fleetSize} services with positive momentum over ${timeframe}.`,
     directionLabel: directionWord(trend),
   };
 }

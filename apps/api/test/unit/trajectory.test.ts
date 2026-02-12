@@ -18,6 +18,7 @@ import {
   getTrajectoryDataPoints,
   calculateDailyMomentum,
   detectNewCores,
+  type FleetDeltas,
   calculateDailyRate,
   buildDailyMomentumSeries,
   MOMENTUM_RATES,
@@ -177,17 +178,16 @@ describe('trajectory utilities (Hybrid Model)', () => {
       expect(result).toHaveProperty('tooltipText');
     });
 
-    it('headlineLabel shows service-altitude daily rate', () => {
+    it('headlineLabel shows direction word (P-M4: direction over magnitude)', () => {
       const series = [10, 20, 30, 40, 50, 60, 70];
       const result = buildMomentumData(series);
-      expect(result.headlineLabel).toBe('70/day');
+      expect(result.headlineLabel).toBe('gaining');
     });
 
-    it('subtextLabel shows delta + timeframe + trend arrow', () => {
+    it('subtextLabel shows timeframe + trend arrow', () => {
       const series = [10, 20, 30, 40, 50, 60, 70];
       const result = buildMomentumData(series);
-      expect(result.subtextLabel).toContain('+280');
-      expect(result.subtextLabel).toContain('7d');
+      expect(result.subtextLabel).toBe('7d ↑');
     });
 
     describe('delta calculation (sum of daily values)', () => {
@@ -419,12 +419,23 @@ describe('buildTeamMomentumData (Team Altitude)', () => {
   });
 });
 
-describe('buildOrgMomentumData (Org Altitude)', () => {
-  it('uses totalServiceCount as honest denominator (not serviceDeltas.length)', () => {
+// ── Helper: build FleetDeltas from arrays (test convenience) ─────
+
+function makeFleet(deltas: [string, number][], fleetSize: number): FleetDeltas {
+  return { deltas: new Map(deltas), fleetSize };
+}
+
+function makeFleetFromValues(values: number[], fleetSize: number): FleetDeltas {
+  const deltas = new Map(values.map((v, i) => [`svc-${i}`, v]));
+  return { deltas, fleetSize };
+}
+
+describe('buildOrgMomentumData (Org Altitude) — FleetDeltas contract', () => {
+  it('uses fleetSize as honest denominator (not deltas.size)', () => {
     // 681 services with telemetry (all positive), but 1200 total in org
     const series = [10, 20, 30, 40, 50, 60, 70];
-    const serviceDeltas = Array(681).fill(100);
-    const result = buildOrgMomentumData(series, serviceDeltas, 1200);
+    const fleet = makeFleetFromValues(Array(681).fill(100), 1200);
+    const result = buildOrgMomentumData(series, fleet);
 
     // 681 gaining out of 1200 total = 57%
     expect(result.gainingFleetPct).toBe(57);
@@ -432,31 +443,31 @@ describe('buildOrgMomentumData (Org Altitude)', () => {
     expect(result.serviceCount).toBe(1200);
   });
 
-  it('calculates gainingFleetPct against total services', () => {
+  it('calculates gainingFleetPct against fleet size', () => {
     // 3 positive out of 5 with telemetry, but 10 total in org
     const series = [10, 20, 30, 40, 50, 60, 70];
-    const serviceDeltas = [50, 100, 0, 0, 25]; // 3 positive
-    const result = buildOrgMomentumData(series, serviceDeltas, 10);
+    const fleet = makeFleetFromValues([50, 100, 0, 0, 25], 10); // 3 positive
+    const result = buildOrgMomentumData(series, fleet);
 
     expect(result.gainingFleetPct).toBe(30); // 3 of 10, not 3 of 5
     expect(result.gainingServiceCount).toBe(3);
     expect(result.serviceCount).toBe(10);
   });
 
-  it('handles zero total services', () => {
+  it('handles zero fleet size', () => {
     const series = [0, 0, 0, 0, 0, 0, 0];
-    const serviceDeltas: number[] = [];
-    const result = buildOrgMomentumData(series, serviceDeltas, 0);
+    const fleet: FleetDeltas = { deltas: new Map(), fleetSize: 0 };
+    const result = buildOrgMomentumData(series, fleet);
 
     expect(result.gainingFleetPct).toBe(0);
     expect(result.gainingServiceCount).toBe(0);
     expect(result.serviceCount).toBe(0);
   });
 
-  it('handles all-zero deltas with honest total', () => {
+  it('handles all-zero deltas with honest fleet size', () => {
     const series = [0, 0, 0, 0, 0, 0, 0];
-    const serviceDeltas = [0, 0, 0, 0, 0];
-    const result = buildOrgMomentumData(series, serviceDeltas, 8);
+    const fleet = makeFleetFromValues([0, 0, 0, 0, 0], 8);
+    const result = buildOrgMomentumData(series, fleet);
 
     expect(result.gainingFleetPct).toBe(0);
     expect(result.gainingServiceCount).toBe(0);
@@ -465,13 +476,51 @@ describe('buildOrgMomentumData (Org Altitude)', () => {
 
   it('tooltipText explains gaining count and timeframe (momentum-only, no telemetry)', () => {
     const series = [10, 20, 30];
-    const serviceDeltas = [10, 0, 20]; // 2 gaining out of 5 total
-    const result = buildOrgMomentumData(series, serviceDeltas, 5);
+    const fleet = makeFleetFromValues([10, 0, 20], 5); // 2 gaining out of 5 total
+    const result = buildOrgMomentumData(series, fleet);
 
     expect(result.tooltipText).toContain('2 of 5 services');
-    expect(result.tooltipText).toContain('positive momentum delta');
+    expect(result.tooltipText).toContain('positive momentum');
     expect(result.tooltipText).toContain('7d');
     expect(result.tooltipText).not.toContain('telemetry');
+  });
+
+  // ── Structural invariant tests ──────────────────────────────────
+
+  it('gainingServiceCount never exceeds fleetSize (structural invariant)', () => {
+    // All services in fleet are gaining
+    const fleet = makeFleetFromValues([100, 200, 50], 3);
+    const result = buildOrgMomentumData([10, 20, 30], fleet);
+
+    expect(result.gainingServiceCount).toBeLessThanOrEqual(fleet.fleetSize);
+    expect(result.gainingFleetPct).toBeLessThanOrEqual(100);
+  });
+
+  it('fleetSize larger than deltas.size (services without scans counted as non-gaining)', () => {
+    // 3 services have scans (all gaining), but fleet has 10 services total
+    const fleet = makeFleetFromValues([100, 200, 50], 10);
+    const result = buildOrgMomentumData([10, 20, 30], fleet);
+
+    expect(result.gainingServiceCount).toBe(3);
+    expect(result.serviceCount).toBe(10);
+    expect(result.gainingFleetPct).toBe(30); // 3 of 10
+  });
+
+  it('fleet where all services are gaining returns correct percentage', () => {
+    const fleet = makeFleetFromValues([100, 200, 50, 75, 125], 5);
+    const result = buildOrgMomentumData([10, 20, 30], fleet);
+
+    expect(result.gainingServiceCount).toBe(5);
+    expect(result.gainingFleetPct).toBe(100);
+  });
+
+  it('preserves serviceId identity through FleetDeltas', () => {
+    const fleet = makeFleet([['svc-a', 100], ['svc-b', 0], ['svc-c', 50]], 5);
+    const result = buildOrgMomentumData([10, 20, 30], fleet);
+
+    // 2 gaining (svc-a=100, svc-c=50), svc-b=0 not gaining
+    expect(result.gainingServiceCount).toBe(2);
+    expect(result.serviceCount).toBe(5);
   });
 });
 
@@ -542,32 +591,34 @@ describe('buildDailyMomentumSeries', () => {
 // ============================================================================
 
 describe('display labels — service altitude (buildMomentumData)', () => {
-  it('headlineLabel shows daily rate', () => {
+  it('headlineLabel shows direction word (P-M4)', () => {
     const result = buildMomentumData([20, 20, 20], '7d', 2);
-    expect(result.headlineLabel).toBe('20/day');
+    expect(result.headlineLabel).toBe('steady');
   });
 
-  it('subtextLabel contains delta, timeframe, and trend arrow', () => {
+  it('subtextLabel shows timeframe + trend arrow', () => {
     const result = buildMomentumData([10, 20, 30, 40, 50, 60, 70], '7d');
-    expect(result.subtextLabel).toBe('+280 · 7d ↑');
+    expect(result.subtextLabel).toBe('7d ↑');
   });
 
-  it('tooltipText with circuitCount explains circuit rate', () => {
+  it('tooltipText with circuitCount includes circuit breakdown and delta', () => {
     const result = buildMomentumData([20, 20, 20], '7d', 2);
     expect(result.tooltipText).toContain('2 nominal circuits');
     expect(result.tooltipText).toContain('10/day');
+    expect(result.tooltipText).toContain('+60 over 7d');
   });
 
-  it('tooltipText without circuitCount uses dailyRate', () => {
+  it('tooltipText without circuitCount includes dailyRate and delta', () => {
     const result = buildMomentumData([20, 20, 20], '7d');
     expect(result.tooltipText).toContain('Daily rate:');
+    expect(result.tooltipText).toContain('+60 over 7d');
   });
 });
 
 describe('display labels — team altitude (buildTeamMomentumData)', () => {
-  it('headlineLabel shows normalized per-service delta', () => {
+  it('headlineLabel shows direction word (P-M4)', () => {
     const result = buildTeamMomentumData([30, 30, 30, 30, 30, 30, 30], 10, '7d');
-    expect(result.headlineLabel).toBe('+21 /svc');
+    expect(result.headlineLabel).toBe('steady');
   });
 
   it('subtextLabel contains timeframe and trend (no redundant service count)', () => {
@@ -577,42 +628,47 @@ describe('display labels — team altitude (buildTeamMomentumData)', () => {
     expect(result.subtextLabel).not.toContain('services');
   });
 
-  it('tooltipText explains normalization', () => {
+  it('tooltipText includes /svc delta, service count, and timeframe', () => {
     const result = buildTeamMomentumData([20, 20, 20], 5, '7d');
-    expect(result.tooltipText).toContain('normalized across 5 services');
+    expect(result.tooltipText).toContain('/svc across 5 services');
+    expect(result.tooltipText).toContain('over 7d');
     expect(result.tooltipText).toContain('Not a score');
   });
 
   it('does NOT expose raw aggregate daily rate in headlineLabel', () => {
-    // Team with 100 services: raw dailyRate is huge, but headlineLabel should be /svc
+    // Team with 100 services: raw dailyRate is huge, headlineLabel is direction word
     const series = Array(7).fill(5000); // 5000/day raw aggregate
     const result = buildTeamMomentumData(series, 100, '7d');
-    expect(result.headlineLabel).toBe('+350 /svc'); // 35000/100
+    expect(result.headlineLabel).toBe('steady');
     expect(result.headlineLabel).not.toContain('5000');
   });
 });
 
 describe('display labels — org altitude (buildOrgMomentumData)', () => {
-  it('headlineLabel shows honest fleet percentage against total services', () => {
+  it('headlineLabel shows direction word (P-M4), fleet pct moves to tooltip', () => {
     const series = Array(7).fill(21160);
-    const serviceDeltas = Array(681).fill(100); // 681 with telemetry, all positive
-    const result = buildOrgMomentumData(series, serviceDeltas, 1200, '7d');
-    // 681 of 1200 = 57%, not "100%"
-    expect(result.headlineLabel).toBe('Gaining: 57%');
+    const fleet = makeFleetFromValues(Array(681).fill(100), 1200); // 681 with telemetry, all positive
+    const result = buildOrgMomentumData(series, fleet, '7d');
+    // Direction word, not percentage
+    expect(result.headlineLabel).toBe('steady');
     expect(result.headlineLabel).not.toContain('21160');
+    // Fleet percentage now lives in tooltipText
+    expect(result.tooltipText).toContain('57%');
   });
 
-  it('subtextLabel uses total service count (honest denominator)', () => {
-    const result = buildOrgMomentumData([10, 20, 30], [10, 0, 20], 5, '7d');
-    // 2 active out of 5 total, not 2 of 3
-    expect(result.subtextLabel).toContain('2 of 5 services');
-    expect(result.subtextLabel).toContain('7d');
+  it('subtextLabel shows timeframe + trend arrow (fleet detail in tooltip)', () => {
+    const fleet = makeFleetFromValues([10, 0, 20], 5);
+    const result = buildOrgMomentumData([10, 20, 30], fleet, '7d');
+    expect(result.subtextLabel).toBe('7d ↑');
+    // Service count detail moved to tooltipText
+    expect(result.tooltipText).toContain('2 of 5 services');
   });
 
   it('tooltipText explains momentum-only (no telemetry mention)', () => {
-    const result = buildOrgMomentumData([10, 20, 30], [10, 0, 20], 5, '7d');
+    const fleet = makeFleetFromValues([10, 0, 20], 5);
+    const result = buildOrgMomentumData([10, 20, 30], fleet, '7d');
     expect(result.tooltipText).toContain('2 of 5 services');
-    expect(result.tooltipText).toContain('positive momentum delta');
+    expect(result.tooltipText).toContain('positive momentum');
     expect(result.tooltipText).not.toContain('telemetry');
   });
 });
@@ -664,12 +720,14 @@ describe('directionLabel at each altitude', () => {
   });
 
   it('org altitude: directionLabel matches trend', () => {
-    const result = buildOrgMomentumData([10, 20, 30, 40, 50, 60, 70], [10, 0, 20], 5, '7d');
+    const fleet = makeFleetFromValues([10, 0, 20], 5);
+    const result = buildOrgMomentumData([10, 20, 30, 40, 50, 60, 70], fleet, '7d');
     expect(result.directionLabel).toBe('gaining');
   });
 
   it('org altitude: easing when trend is down', () => {
-    const result = buildOrgMomentumData([70, 60, 50, 40, 30, 20, 10], [10, 0, 20], 5, '7d');
+    const fleet = makeFleetFromValues([10, 0, 20], 5);
+    const result = buildOrgMomentumData([70, 60, 50, 40, 30, 20, 10], fleet, '7d');
     expect(result.directionLabel).toBe('easing');
   });
 });

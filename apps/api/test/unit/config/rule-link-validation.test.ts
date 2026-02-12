@@ -240,6 +240,8 @@ describe('RulepackConfigSchema links integration', () => {
   const minimalRulepack = {
     id: 'test-rulepack',
     name: 'Test Rulepack',
+    description: 'A test rulepack for link validation',
+    rationale: 'Testing link validation',
     pillarId: 'test-pillar',
     badge: { type: 'GATEKEEPER', baseline: 'PASS' },
     rules: [],

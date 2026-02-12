@@ -2,7 +2,8 @@
 // V2 Mission Map - Main organizational view
 // Cultural focus: Coaching cockpit, not audit dashboard
 
-import { Rocket, Sparkles, TrendingUp, Shield, ArrowRight } from 'lucide-react';
+import { Rocket, Sparkles, Shield, ArrowRight } from 'lucide-react';
+import { TRAJECTORY_ICON, TRAJECTORY_SECTION_LABEL, SPARKLINE_SIZES } from '@/lib/momentum-visuals';
 import { cn } from '@/lib/utils';
 import { useMissionMapSummary, useTeamReadiness, useOrgRecommendations } from '@/hooks/useMissionMap';
 import { usePillars, transformPillars, usePillarLookup, usePillarDescriptions } from '@/hooks/useConfig';
@@ -196,14 +197,14 @@ export function MissionMapView() {
                 {/* Momentum — secondary trailing indicator */}
                 <div className="flex items-center gap-4 px-4 py-3 bg-secondary/20 rounded-md">
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <TrendingUp className="h-4 w-4" />
-                    <span className="text-xs uppercase tracking-wide">Trajectory</span>
+                    <TRAJECTORY_ICON className="h-4 w-4" />
+                    <span className="text-xs uppercase tracking-wide">{TRAJECTORY_SECTION_LABEL}</span>
                   </div>
                   <MomentumDisplay
                     momentum={momentum}
                     variant="visual"
-                    sparklineWidth={120}
-                    sparklineHeight={28}
+                    sparklineWidth={SPARKLINE_SIZES.visual.width}
+                    sparklineHeight={SPARKLINE_SIZES.visual.height}
                   />
                 </div>
               </div>

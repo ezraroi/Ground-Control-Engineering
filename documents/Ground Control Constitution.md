@@ -360,15 +360,16 @@ Services are assessed for operational risk:
 
 ---
 
-## 12. The Three Views
+## 12. The Four Views
 
-Ground Control provides three altitude-specific views:
+Ground Control provides four views:
 
 | View | Altitude | Purpose |
 |------|----------|---------|
 | **Mission Map** | Organization | Fleet overview, pillar readiness, top movers |
 | **Squad Console** | Team | Coordinate upgrades across services |
 | **Flight Deck** | Service | Coaching cockpit with evidence |
+| **Flight Manual** | Overlay | Read-only, centered HUD overlay that surfaces the system's evaluation standards, signal sources, and vocabulary. Not a new route — it overlays the current view via URL params (?manual=). Provides transparency into "What is measured, How, and Why" for every protocol. |
 
 ---
 
@@ -501,6 +502,8 @@ if all Circuits NOMINAL AND FLIGHT_READY AND all Cores earned → full_mastery
              └─────────────┘
 ```
 
+- **Flight Manual** is a read-only lens over the Pillar > Rulepack > Rule hierarchy. It renders evaluation metadata resolved at bootstrap by ProtocolMetadataResolver, not runtime state.
+
 ---
 
 ## 16. Glossary
@@ -521,6 +524,7 @@ if all Circuits NOMINAL AND FLIGHT_READY AND all Cores earned → full_mastery
 | **Badge Level** | Specific outcome (PASS, NOT_MET, GOLD, SILVER, BRONZE, NOT_EVALUATED) |
 | **Closest Win** | A service that is exactly 1 required rulepack away from FLIGHT_READY globally. Determined at scan-time and stored as `isClosestWin` on ServiceState. Scoped views (spotlights, teams) filter closest wins to their context but never redefine the term. |
 | **Celebration Tier** | Derived display state combining Circuit health + Readiness + Core mastery (crew_encouragement / earned_celebration / full_mastery) |
+| **Flight Manual** | The system's standards transparency layer. A read-only HUD overlay accessible from any view that surfaces protocol definitions (ambition, standard, evaluation physics, and Git handshake), organized by pillar > rulepack > rule hierarchy. URL-driven via ?manual= param. |
 
 ---
 

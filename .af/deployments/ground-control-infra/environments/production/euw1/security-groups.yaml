@@ -1,0 +1,60 @@
+# .af/deployments/ground-control-infra/environments/production/euw1/security-groups.yaml
+# Security Groups for Ground Control RDS and ElastiCache
+
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: SecurityGroup
+metadata:
+  name: ground-control-rds-sg
+spec:
+  name: ground-control-rds-sg
+  description: Allow PostgreSQL access for Ground Control app pods
+  vpcID: vpc-00c153e19ae52a3d3
+  ingressRules:
+    - ipProtocol: tcp
+      fromPort: 5432
+      toPort: 5432
+      ipRanges:
+        - cidrIP: "10.170.0.0/15"
+          description: VPC CIDR 1
+        - cidrIP: "10.172.0.0/14"
+          description: VPC CIDR 2
+        - cidrIP: "10.176.0.0/13"
+          description: VPC CIDR 3
+        - cidrIP: "10.184.0.0/14"
+          description: VPC CIDR 4
+        - cidrIP: "10.188.0.0/16"
+          description: VPC CIDR 5
+  egressRules:
+    - ipProtocol: "-1"
+      ipRanges:
+        - cidrIP: "0.0.0.0/0"
+          description: Allow all outbound
+---
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: SecurityGroup
+metadata:
+  name: ground-control-redis-sg
+spec:
+  name: ground-control-redis-sg
+  description: Allow Redis access for Ground Control app pods
+  vpcID: vpc-00c153e19ae52a3d3
+  ingressRules:
+    - ipProtocol: tcp
+      fromPort: 6379
+      toPort: 6379
+      ipRanges:
+        - cidrIP: "10.170.0.0/15"
+          description: VPC CIDR 1
+        - cidrIP: "10.172.0.0/14"
+          description: VPC CIDR 2
+        - cidrIP: "10.176.0.0/13"
+          description: VPC CIDR 3
+        - cidrIP: "10.184.0.0/14"
+          description: VPC CIDR 4
+        - cidrIP: "10.188.0.0/16"
+          description: VPC CIDR 5
+  egressRules:
+    - ipProtocol: "-1"
+      ipRanges:
+        - cidrIP: "0.0.0.0/0"
+          description: Allow all outbound

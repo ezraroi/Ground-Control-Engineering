@@ -119,6 +119,12 @@ async function main() {
   logger.info({ checks: checkRegistry.getIds() }, 'Check registry initialized');
 
   // ─────────────────────────────────────────────────────────────────
+  // Build Flight Manual protocol metadata (static, resolved once)
+  // ─────────────────────────────────────────────────────────────────
+  const { ProtocolMetadataResolver } = await import('./config/protocol-metadata-resolver.js');
+  const protocolMetadata = new ProtocolMetadataResolver(checkRegistry, config.rulepacks, config.pillars);
+
+  // ─────────────────────────────────────────────────────────────────
   // Initialize Repositories & Query Services
   // ─────────────────────────────────────────────────────────────────
   const scanRepository = new ScanRepository(db);
@@ -264,7 +270,7 @@ async function main() {
   });
 
   // Register routes
-  await registerRoutes(fastify, config, appContext);
+  await registerRoutes(fastify, config, appContext, protocolMetadata);
 
   // Serve web app static files in production (single-container deployment)
   await registerStaticFiles(fastify);

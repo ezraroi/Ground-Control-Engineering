@@ -2,10 +2,11 @@
 // V3 Squad Console - Services Table with integrated filters
 // Search and Segment filters moved from CommandBar for better UX
 
-import { ChevronUp, ChevronDown, Plane, ExternalLink, Search } from 'lucide-react';
+import { ChevronUp, ChevronDown, ExternalLink, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InfoTooltip, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { MomentumDisplay } from '@/components/shared/MomentumDisplay';
+import { TRAJECTORY_ICON, TRAJECTORY_SECTION_LABEL, SPARKLINE_SIZES } from '@/lib/momentum-visuals';
 import { useVocabulary } from '@/hooks/useConfig';
 import type { TeamServiceRow } from '@/hooks/useTeams';
 import type { ReadinessStatus, UpgradeRecommendation } from '@ground-control/shared';
@@ -224,8 +225,8 @@ export function ServicesTable({
                 {/* Trajectory column — non-sortable (P-M2: no ranking by momentum) */}
                 <th className="text-center px-4 py-3 font-medium w-28">
                   <span className="flex items-center gap-1 justify-center text-muted-foreground mx-auto">
-                    <Plane className="h-3.5 w-3.5" />
-                    <span className="text-xs">Trajectory</span>
+                    <TRAJECTORY_ICON className="h-3.5 w-3.5" />
+                    <span className="text-xs">{TRAJECTORY_SECTION_LABEL}</span>
                   </span>
                 </th>
               </>
@@ -342,8 +343,8 @@ function ServiceRow({
             <MomentumDisplay
               momentum={service.momentum}
               variant="spark"
-              sparklineWidth={60}
-              sparklineHeight={20}
+              sparklineWidth={SPARKLINE_SIZES.spark.width}
+              sparklineHeight={SPARKLINE_SIZES.spark.height}
             />
           </td>
         </>

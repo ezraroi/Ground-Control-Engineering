@@ -7,8 +7,10 @@
 import { useRef, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { useCommandBarVisibility } from '@/hooks/useCommandBarVisibility';
+import { useViewState } from '@/hooks/useViewState';
 import { CommandBar } from './CommandBar';
 import { ContextStrip } from './ContextStrip';
+import { ManualOverlay } from '../manual/ManualOverlay';
 
 interface ViewShellProps {
   /** Command Bar variant — determines which controls are shown */
@@ -44,6 +46,7 @@ export function ViewShell({
 }: ViewShellProps) {
   const commandBarRef = useRef<HTMLDivElement>(null);
   const isCommandBarVisible = useCommandBarVisibility(commandBarRef);
+  const { isManualOpen } = useViewState();
 
   const handleAdjust = useCallback(() => {
     commandBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -64,6 +67,9 @@ export function ViewShell({
         visible={!isCommandBarVisible}
         onAdjust={handleAdjust}
       />
+
+      {/* Flight Manual: centered HUD overlay, renders when manual URL param is present */}
+      {isManualOpen && <ManualOverlay />}
     </div>
   );
 }
