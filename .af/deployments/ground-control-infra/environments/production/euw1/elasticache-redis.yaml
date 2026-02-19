@@ -1,27 +1,27 @@
 # .af/deployments/ground-control-infra/environments/production/euw1/elasticache-redis.yaml
 # ElastiCache Redis ReplicationGroup for Ground Control
 
-# apiVersion: elasticache.services.k8s.aws/v1alpha1
-# kind: ReplicationGroup
-# metadata:
-#   name: ground-control-redis
-# spec:
-#   replicationGroupID: ground-control-redis
-#   description: "Ground Control Redis for BullMQ job queues"
-#   engine: redis
-#   engineVersion: "7.1"
-#   cacheNodeType: cache.t4g.micro
-#   numNodeGroups: 1
-#   replicasPerNodeGroup: 1
-#   multiAZEnabled: true
-#   automaticFailoverEnabled: true
-#   atRestEncryptionEnabled: true
-#   transitEncryptionEnabled: true
-#   authToken:
-#     name: gc-redis-credentials
-#     key: auth_token
-#   securityGroupRefs:
-#     - from:
-#         name: ground-control-redis-sg
-#   snapshotRetentionLimit: 7
-#   port: 6379
+apiVersion: elasticache.services.k8s.aws/v1alpha1
+kind: ReplicationGroup
+metadata:
+  name: ground-control-redis
+spec:
+  replicationGroupID: ground-control-redis
+  description: "Ground Control Redis for BullMQ job queues"
+  engine: redis
+  engineVersion: "7.1"
+  cacheNodeType: cache.t4g.micro
+  numNodeGroups: 1
+  replicasPerNodeGroup: 1
+  multiAZEnabled: true
+  automaticFailoverEnabled: true
+  atRestEncryptionEnabled: true
+  transitEncryptionEnabled: true
+  authToken:
+    name: gc-redis-credentials
+    key: auth_token
+  securityGroupRefs:
+    - from:
+        name: ground-control-redis-sg
+  snapshotRetentionLimit: 7
+  port: 6379
