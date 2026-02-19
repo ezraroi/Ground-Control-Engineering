@@ -119,7 +119,6 @@ export function ReadinessSpine({
           const segmentClasses = cn(
             segment.colorClass,
             'transition-all hover:brightness-110',
-            onSegmentClick && 'cursor-pointer',
             idx === 0 && 'rounded-l-full',
             idx === segments.length - 1 && 'rounded-r-full'
           );

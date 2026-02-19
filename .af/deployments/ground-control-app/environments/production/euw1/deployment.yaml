@@ -38,7 +38,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: main
-          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:latest
+          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/tmp/ground-control-default:v1.0.0
           ports:
             - containerPort: 8080
               protocol: TCP

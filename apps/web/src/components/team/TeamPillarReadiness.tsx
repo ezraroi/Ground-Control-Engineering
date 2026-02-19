@@ -6,6 +6,7 @@
 import { cn } from '@/lib/utils';
 import { ReadinessSpine } from '@/components/shared/ReadinessSpine';
 import { InfoTooltip } from '@/components/ui/tooltip';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import type { PillarReadinessData } from '@ground-control/shared';
 
 interface TeamPillarReadinessProps {
@@ -56,7 +57,9 @@ export function TeamPillarReadiness({
           <div key={pillarId} className="space-y-1">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1 text-sm font-medium text-foreground">
-                {name}
+                <ManualEntryLink target={{ type: 'pillar', id: pillarId }}>
+                  {name}
+                </ManualEntryLink>
                 {pillarDescriptions[pillarId] && (
                   <InfoTooltip content={pillarDescriptions[pillarId]} />
                 )}

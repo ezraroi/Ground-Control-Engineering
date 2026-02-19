@@ -254,7 +254,7 @@ export function MissionMapView() {
                       disabled={summary.vitality.degradingCircuitsCount === 0}
                       className={cn(
                         "text-center rounded-lg p-2 transition-colors",
-                        summary.vitality.degradingCircuitsCount > 0 && "hover:bg-[hsl(var(--gc-preflight))]/10 cursor-pointer"
+                        summary.vitality.degradingCircuitsCount > 0 && "hover:bg-[hsl(var(--gc-preflight))]/10"
                       )}
                     >
                       <div className="text-2xl font-bold text-[hsl(var(--gc-preflight))]">
@@ -274,7 +274,7 @@ export function MissionMapView() {
                       disabled={summary.vitality.downCircuitsCount === 0}
                       className={cn(
                         "text-center rounded-lg p-2 transition-colors",
-                        summary.vitality.downCircuitsCount > 0 && "hover:bg-[hsl(var(--gc-telemetry-missing))]/10 cursor-pointer"
+                        summary.vitality.downCircuitsCount > 0 && "hover:bg-[hsl(var(--gc-telemetry-missing))]/10"
                       )}
                     >
                       <div className="text-2xl font-bold text-[hsl(var(--gc-telemetry-missing))]">

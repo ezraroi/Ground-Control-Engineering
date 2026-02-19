@@ -102,7 +102,7 @@ export function ContextStrip({ visible, onAdjust }: ContextStripProps) {
         onClick={onAdjust}
         className={cn(
           'flex items-center gap-2 px-4 py-2',
-          'hover:bg-card/90 rounded-full transition-colors cursor-pointer'
+          'hover:bg-card/90 rounded-full transition-colors'
         )}
       >
         {/* Active filter chips */}

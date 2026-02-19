@@ -205,8 +205,6 @@ chore(ci): Update DinD Image to 24.0.7
 refactor: Restructure Scan Pipeline
 ```
 
-Releases are automated via semantic-release on the `main` branch — version bumps, changelog, git tags, and GitLab releases are all handled by CI.
-
 ### Husky setup for GUI commits (one-time, per machine)
 
 If you commit from a GUI (Cursor, VS Code) and get `node: not found`, create `~/.config/husky/init.sh`:
@@ -216,6 +214,68 @@ If you commit from a GUI (Cursor, VS Code) and get `node: not found`, create `~/
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 ```
+
+## CI/CD and Release Process
+
+Releases are fully automated. Every merge to `master` that contains releasable commits produces a new semver version, a git tag, a GitLab Release, and a Docker image pushed to ECR.
+
+### Pipeline Types
+
+The CI pipeline runs in three modes depending on what triggered it:
+
+| Trigger | Stages that run | Purpose |
+|---------|----------------|---------|
+| Merge request opened/updated | validate, test, build | Quality gate — nothing is published |
+| Push to `master` (MR merge) | validate, test, build, release | semantic-release bumps version, creates git tag `vX.Y.Z` |
+| Tag push (`vX.Y.Z`) | containerize | Docker build + push to ECR with the semver tag |
+
+The tag pipeline is triggered automatically when semantic-release pushes a new tag. Validate, test, and build are skipped in the tag pipeline because the code was already verified on the master pipeline that created the tag.
+
+### How Versioning Works
+
+1. All commits follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced by commitlint + husky).
+2. On merge to `master`, [semantic-release](https://github.com/semantic-release/semantic-release) analyzes new commits since the last tag.
+3. It determines the version bump based on commit types:
+
+| Commit type | Version bump |
+|-------------|-------------|
+| `feat:` | minor (0.**1**.0) |
+| `fix:`, `perf:`, `refactor:` | patch (0.0.**1**) |
+| `BREAKING CHANGE:` | major (**1**.0.0) |
+| `chore:`, `docs:` | no release |
+
+4. semantic-release then:
+   - Updates `package.json` version
+   - Generates `CHANGELOG.md`
+   - Commits these files back to `master` (with `[skip ci]`)
+   - Creates a git tag (e.g. `v1.2.3`)
+   - Creates a GitLab Release with auto-generated notes
+
+### Docker Image Tagging
+
+When the tag pipeline runs, the containerize job builds the Docker image and pushes it to ECR with two tags:
+
+- **`vX.Y.Z`** — the semver version (immutable, used in production manifests)
+- **`latest`** — always points to the most recent release
+
+Images are pushed to: `092574054921.dkr.ecr.eu-west-1.amazonaws.com/tmp/ground-control-default`
+
+### Prerequisites
+
+The release pipeline relies on a **Project Access Token** (`GITLAB_TOKEN`) that is already configured as a protected+masked CI/CD variable. semantic-release uses it to push tags, commit the changelog back to `master`, and create GitLab Releases.
+
+The token's bot user is added to the protected `master` branch's "Allowed to push" list, which lets semantic-release push commits and tags directly to `master` without being blocked by branch protection.
+
+### Bootstrapping the First Release
+
+If no git tags exist yet, semantic-release will analyze all commits from the beginning of time. To scope the first automatic release cleanly, create an initial tag manually:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+After this, every MR merge with releasable commits will produce the next version automatically.
 
 ## Environment Variables
 

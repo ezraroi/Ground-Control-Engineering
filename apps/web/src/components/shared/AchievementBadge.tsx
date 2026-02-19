@@ -30,7 +30,7 @@ export function AchievementBadge({ achievementType, className, onClick }: Achiev
     isCircuit
       ? 'bg-violet-500/10 text-violet-400'
       : 'bg-sky-500/10 text-sky-400',
-    onClick && 'cursor-pointer hover:opacity-80 transition-opacity',
+    onClick && 'hover:opacity-80 transition-opacity',
     className,
   );
 

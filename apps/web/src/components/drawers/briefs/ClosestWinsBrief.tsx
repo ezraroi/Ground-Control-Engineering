@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { useViewState } from '@/hooks/useViewState';
 import { useClosestWins } from '@/hooks/useClosestWins';
 import { IMPACT_CONFIG, EFFORT_CONFIG } from '@/lib/impact-effort';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import {
   DrawerSection,
   DrawerLoadingState,
@@ -214,7 +215,9 @@ function CommonBlockersSection({ blockers }: CommonBlockersSectionProps) {
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-sm"
           >
             <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="font-medium">{blocker.rulepackName}</span>
+            <ManualEntryLink target={{ type: 'rulepack', id: blocker.rulepackId }} className="font-medium">
+              {blocker.rulepackName}
+            </ManualEntryLink>
             <span className="text-muted-foreground">
               · {blocker.servicesCount} service{blocker.servicesCount !== 1 ? 's' : ''}
             </span>
@@ -305,20 +308,25 @@ function ServiceRow({ service, onNavigateToService }: ServiceRowProps) {
 
         {/* Blocking item details */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs text-muted-foreground">
-            Blocking: {blockingItem.rulepackName}
-          </span>
-          {blockingItem.ruleName && (
+          <span className="text-xs text-muted-foreground">Blocking:</span>
+          <ManualEntryLink target={{ type: 'rulepack', id: blockingItem.rulepackId }} className="text-xs text-muted-foreground">
+            {blockingItem.rulepackName}
+          </ManualEntryLink>
+          {blockingItem.ruleName && blockingItem.ruleId && (
             <>
               <span className="text-xs text-muted-foreground">·</span>
-              <span className="text-xs text-muted-foreground truncate">{blockingItem.ruleName}</span>
+              <ManualEntryLink target={{ type: 'rule', id: blockingItem.ruleId }} className="text-xs text-muted-foreground truncate">
+                {blockingItem.ruleName}
+              </ManualEntryLink>
             </>
           )}
         </div>
 
         {/* Impact/Effort chips + pillar */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs text-muted-foreground/70">{blockingItem.pillarName}</span>
+          <ManualEntryLink target={{ type: 'pillar', id: blockingItem.pillarId }} className="text-xs text-muted-foreground/70">
+            {blockingItem.pillarName}
+          </ManualEntryLink>
           {blockingItem.impact && (
             <span className={cn('text-xs px-1.5 py-0.5 rounded', IMPACT_CONFIG[blockingItem.impact].colorClass)}>
               {IMPACT_CONFIG[blockingItem.impact].label}

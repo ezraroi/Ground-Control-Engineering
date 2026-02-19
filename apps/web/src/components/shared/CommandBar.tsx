@@ -24,6 +24,7 @@ import {
 } from '@/hooks/useViewState';
 import type { FocusMode } from '@ground-control/shared';
 import { usePillars, transformPillars, useFocusModes, useVocabulary } from '@/hooks/useConfig';
+import { useManualDiscovery } from '@/hooks/useManualDiscovery';
 
 /** Sentinel value for "no selection" options (Radix Select does not support empty string values) */
 const NONE_VALUE = '__none__';
@@ -85,6 +86,7 @@ export function CommandBar({
   const pillars = pillarsData?.data ? transformPillars(pillarsData.data) : [];
   const { data: focusModes } = useFocusModes();
   const { data: vocabulary } = useVocabulary();
+  const { isUndiscovered } = useManualDiscovery();
 
   // Build segment labels from vocabulary (readiness states) + "All Services"
   const segmentLabels: Record<string, string> = { all: 'All Services' };
@@ -210,14 +212,20 @@ export function CommandBar({
           />
         )}
 
-        {/* Flight Manual entry point */}
+        {/* Flight Manual entry point — context-aware: uses active pillar filter or first pillar */}
         <button
           type="button"
-          onClick={() => openManual('pillar:production_health')}
+          onClick={() => {
+            const targetPillar = pillar || pillars[0]?.id;
+            if (targetPillar) {
+              openManual(`pillar:${targetPillar}`);
+            }
+          }}
           className={cn(
             'flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium',
             'border border-border bg-secondary/50 text-muted-foreground',
             'hover:bg-secondary/80 transition-colors',
+            isUndiscovered && 'manual-glow',
           )}
           aria-label="Open Flight Manual"
         >

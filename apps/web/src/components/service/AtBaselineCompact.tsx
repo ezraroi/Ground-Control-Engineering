@@ -58,7 +58,6 @@ export function AtBaselineCompact({
               className={cn(
                 'inline-flex items-center gap-1 text-sm',
                 'text-muted-foreground hover:text-foreground transition-colors',
-                'cursor-pointer',
               )}
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-[hsl(var(--gc-flight-ready))] shrink-0" />

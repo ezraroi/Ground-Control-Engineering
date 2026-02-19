@@ -15,6 +15,8 @@ export interface CelebrationContext {
   coresEarned?: number;
   /** Service: total cores available */
   totalCores?: number;
+  /** Service: number of required cores not yet earned (blocking Flight Ready) */
+  requiredCoresRemaining?: number;
   /** Team/Org: total services with circuits */
   servicesCount?: number;
   /** Team/Org: services still in pre-flight */
@@ -70,15 +72,11 @@ function buildFullMasteryText(ctx: CelebrationContext): { text: string; subtitle
 // ─────────────────────────────────────────────────────────────────
 
 function buildEarnedCelebrationText(ctx: CelebrationContext): { text: string; subtitle: string } {
-  const coresRemaining = (ctx.totalCores ?? 0) - (ctx.coresEarned ?? 0);
-
   switch (ctx.altitude) {
     case 'service':
       return {
         text: 'Ground Control to Major Tom — all systems verified.',
-        subtitle: coresRemaining > 0
-          ? `Flight Ready. ${coresRemaining} core${coresRemaining !== 1 ? 's' : ''} to explore.`
-          : 'Flight Ready. Good flight.',
+        subtitle: 'Flight Ready. Good flight.',
       };
     case 'team':
       return {
@@ -100,13 +98,20 @@ function buildEarnedCelebrationText(ctx: CelebrationContext): { text: string; su
 function buildCrewEncouragementText(ctx: CelebrationContext): { text: string; subtitle: string } {
   switch (ctx.altitude) {
     case 'service': {
-      const coresRemaining = (ctx.totalCores ?? 0) - (ctx.coresEarned ?? 0);
-      return {
-        text: 'All circuits holding steady.',
-        subtitle: coresRemaining > 0
-          ? `${coresRemaining} core${coresRemaining !== 1 ? 's' : ''} to earn — next waypoint in sight.`
-          : 'Vitality nominal — keep building toward Flight Ready.',
-      };
+      const requiredRemaining = ctx.requiredCoresRemaining ?? 0;
+      const totalRemaining = (ctx.totalCores ?? 0) - (ctx.coresEarned ?? 0);
+      const optionalRemaining = totalRemaining - requiredRemaining;
+
+      let subtitle: string;
+      if (requiredRemaining > 0 && optionalRemaining > 0) {
+        subtitle = `${requiredRemaining} core${requiredRemaining !== 1 ? 's' : ''} for Flight Ready. ${optionalRemaining} more beyond baseline.`;
+      } else if (requiredRemaining > 0) {
+        subtitle = `${requiredRemaining} core${requiredRemaining !== 1 ? 's' : ''} for Flight Ready — next waypoint in sight.`;
+      } else {
+        subtitle = 'Vitality nominal — keep building toward Flight Ready.';
+      }
+
+      return { text: 'All circuits holding steady.', subtitle };
     }
     case 'team': {
       const preFlightCount = ctx.preFlightCount ?? 0;

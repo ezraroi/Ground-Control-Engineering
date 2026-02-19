@@ -6,6 +6,7 @@
 import { cn } from '@/lib/utils';
 import { ReadinessSpine, type ReadinessDistribution } from './ReadinessSpine';
 import { InfoTooltip } from '@/components/ui/tooltip';
+import { ManualEntryLink } from './ManualEntryLink';
 
 interface PillarReadinessOverviewProps {
   /** Per-pillar readiness distributions (pre-aggregated by caller) */
@@ -61,7 +62,9 @@ export function PillarReadinessOverview({
           <div key={pillarId} className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1 text-sm font-medium text-foreground">
-                {name}
+                <ManualEntryLink target={{ type: 'pillar', id: pillarId }}>
+                  {name}
+                </ManualEntryLink>
                 {pillarDescriptions?.get(pillarId) && (
                   <InfoTooltip content={pillarDescriptions.get(pillarId)!} />
                 )}

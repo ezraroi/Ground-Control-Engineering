@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { groupRules } from '@/lib/rule-grouping';
 import { IMPACT_CONFIG, EFFORT_CONFIG } from '@/lib/impact-effort';
 import { RULE_STATE_CONFIG } from '@/lib/rule-state-visuals';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import type { ProtocolDetail as ProtocolDetailType, ProtocolRule } from '@/hooks/useServices';
 
 interface ProtocolDetailProps {
@@ -200,7 +201,7 @@ function RuleRow({ rule, compact = false, onOpenEvidence }: RuleRowProps) {
         className={cn(
           'flex items-center gap-3 p-2 rounded-md',
           'bg-secondary/20 border border-border/30',
-          'hover:bg-secondary/40 transition-colors cursor-pointer'
+          'hover:bg-secondary/40 transition-colors'
         )}
         onClick={onOpenEvidence}
         role="button"
@@ -208,10 +209,14 @@ function RuleRow({ rule, compact = false, onOpenEvidence }: RuleRowProps) {
         onKeyDown={(e) => e.key === 'Enter' && onOpenEvidence?.()}
       >
         <StateIcon className={cn('h-4 w-4', stateConfig.colorClass)} />
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 flex items-center gap-1">
           <span className="text-sm text-muted-foreground">{rule.title}</span>
+          <ManualEntryLink
+            target={{ type: 'rule', id: rule.ruleId }}
+            variant="icon"
+          />
           {rule.displayValue && (
-            <span className="text-xs text-muted-foreground/70 ml-2">
+            <span className="text-xs text-muted-foreground/70 ml-1">
               — {rule.displayValue}
             </span>
           )}
@@ -227,7 +232,7 @@ function RuleRow({ rule, compact = false, onOpenEvidence }: RuleRowProps) {
       className={cn(
         'p-3 rounded-md',
         'bg-secondary/30 border border-border/50',
-        'hover:bg-secondary/50 transition-colors cursor-pointer'
+        'hover:bg-secondary/50 transition-colors'
       )}
       onClick={onOpenEvidence}
       role="button"
@@ -242,6 +247,10 @@ function RuleRow({ rule, compact = false, onOpenEvidence }: RuleRowProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-sm font-medium">{rule.title}</span>
+            <ManualEntryLink
+              target={{ type: 'rule', id: rule.ruleId }}
+              variant="icon"
+            />
             {impactStyle && (
               <span className={cn('px-1.5 py-0.5 rounded text-xs', impactStyle.colorClass)}>
                 {impactStyle.label}

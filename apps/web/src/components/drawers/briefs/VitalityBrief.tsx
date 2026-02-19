@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { isTierC, isFullMastery } from '@/lib/celebration-tiers';
 import { useViewState } from '@/hooks/useViewState';
 import { useVitalityBrief } from '@/hooks/useVitalityBrief';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import {
   DrawerSection,
   DrawerLoadingState,
@@ -308,7 +309,12 @@ function CircuitChip({ circuit }: CircuitChipProps) {
         'w-1.5 h-1.5 rounded-full',
         isDegrading ? 'bg-[hsl(var(--gc-preflight))]' : 'bg-[hsl(var(--gc-telemetry-missing))]',
       )} />
-      {circuit.title}
+      <ManualEntryLink
+        target={{ type: 'rulepack', id: circuit.rulepackId }}
+        className="text-xs"
+      >
+        {circuit.title}
+      </ManualEntryLink>
       {circuit.hoursSinceNominal && (
         <span className="text-[10px] opacity-70">
           ({Math.round(circuit.hoursSinceNominal)}h)

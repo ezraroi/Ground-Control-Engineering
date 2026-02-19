@@ -254,6 +254,15 @@ layer(base);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+
+  /* Restore cursor: pointer on interactive elements (removed in Tailwind v4 preflight) */
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  a[href],
+  summary,
+  [tabindex]:not([tabindex="-1"]) {
+    cursor: pointer;
+  }
 }
 
 /* Custom scrollbar */
@@ -321,4 +330,20 @@ layer(base);
 @keyframes blocker-pulse {
   0%, 100% { background-color: transparent; }
   50% { background-color: hsl(var(--gc-preflight) / 0.2); }
+}
+
+/* Flight Manual discovery glow — pulse on CommandBar button until manual is opened */
+@keyframes manual-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+    border-color: hsl(var(--border));
+  }
+  50% {
+    box-shadow: 0 0 12px 4px hsl(var(--primary) / 0.4);
+    border-color: hsl(var(--primary) / 0.6);
+  }
+}
+
+.manual-glow {
+  animation: manual-glow 2s ease-in-out infinite;
 }
