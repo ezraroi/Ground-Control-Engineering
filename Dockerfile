@@ -60,6 +60,10 @@ COPY --from=builder /app/apps/web/dist ./apps/web/dist
 # Install production dependencies only (skip postinstall — already built)
 RUN npm ci --workspace=apps/api --omit=dev --ignore-scripts
 
+# Prisma CLI for init-container migrations (prisma migrate deploy)
+COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
+COPY --from=builder /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
+
 USER api
 
 EXPOSE 8080

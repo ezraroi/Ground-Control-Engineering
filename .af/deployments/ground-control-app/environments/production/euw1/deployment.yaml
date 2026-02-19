@@ -36,6 +36,19 @@ spec:
       automountServiceAccountToken: true
       serviceAccountName: ground-control-default
       terminationGracePeriodSeconds: 30
+      initContainers:
+        - name: migrate
+          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/tmp/ground-control-default:v1.0.0
+          command: ["npx", "prisma", "migrate", "deploy"]
+          workingDir: /app/apps/api
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gc-app-infra-credentials
+                  key: db_password
+            - name: DATABASE_URL
+              value: "postgresql://groundcontrol:$(DB_PASSWORD)@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
       containers:
         - name: main
           image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/tmp/ground-control-default:v1.0.0
@@ -85,11 +98,10 @@ spec:
                   name: gc-app-secrets
                   key: dd_app_key
             # Constructed URLs — K8s resolves $(VAR) from env vars above
-            # TODO: Replace <ELASTICACHE_ENDPOINT> after ElastiCache provisioning
             - name: DATABASE_URL
               value: "postgresql://groundcontrol:$(DB_PASSWORD)@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
             - name: REDIS_URL
-              value: "rediss://:$(REDIS_AUTH_TOKEN)@<ELASTICACHE_ENDPOINT>:6379"
+              value: "rediss://:$(REDIS_AUTH_TOKEN)@master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com:6379"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://$(HOST_IP):55681/v1/metrics"
           # ── Probes ─────────────────────────────────────────────────

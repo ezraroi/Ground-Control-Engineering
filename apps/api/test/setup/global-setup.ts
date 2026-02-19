@@ -49,7 +49,7 @@ export async function setup() {
   // Run Prisma migrations
   console.log('  🔄 Running Prisma migrations...');
   try {
-    execSync('npx prisma db push --accept-data-loss', {
+    execSync('npx prisma migrate deploy', {
       cwd: join(__dirname, '../..'),
       env: { ...process.env, DATABASE_URL: databaseUrl },
       stdio: 'pipe',
