@@ -1173,9 +1173,37 @@ Services may move ownership. We support two valid behaviors; pick one and lock i
 
 **Operational rules**
 
-* Migrations are **forward-only**.  
+* Migrations are **forward-only** — never edit an existing migration file.  
 * Migrations run **before** new app instances serve traffic (K8s init container).  
 * App code must tolerate brief rolling overlap during deploy.
+
+**Migration commands — dev vs production**
+
+| Context | Command | Purpose |
+|---------|---------|---------|
+| Local development | `prisma migrate dev --name <name>` | Generate a new migration from schema changes, apply it, regenerate client |
+| Production / K8s | `prisma migrate deploy` | Apply pending migrations (idempotent, no interactive prompts) |
+| Integration tests | `prisma migrate deploy` | Same path as production — validates migration files against testcontainers |
+
+**Migration workflow**
+
+1. Developer edits `prisma/schema.prisma`.  
+2. Developer runs `npm run db:migrate` (which calls `prisma migrate dev --name <name>`).  
+3. Prisma generates a timestamped SQL migration file in `prisma/migrations/<timestamp>_<name>/migration.sql`.  
+4. Developer commits both the schema change and the migration file.  
+5. On deploy, the K8s **init container** runs `prisma migrate deploy` before the app container starts. If any migration fails, the pod does not start — no app code runs against a broken schema.  
+6. Integration tests also run `prisma migrate deploy` in `global-setup.ts` against a testcontainer Postgres instance, validating the exact same migration path as production.
+
+**K8s init container**
+
+The deployment manifest includes an `initContainers` entry that uses the same app Docker image with command `["npx", "prisma", "migrate", "deploy"]` and `workingDir: /app/apps/api`. The Dockerfile copies the Prisma CLI from the builder stage into the production image specifically for this purpose.
+
+**Schema change PR checklist**
+
+* Migration SQL file generated and committed (`prisma/migrations/`)  
+* `schema.prisma` updated  
+* App code compatible with both old and new schema (rolling deploy tolerance)  
+* Integration tests pass with the new migration
 
 **11.4 What We Store (and why)**
 
