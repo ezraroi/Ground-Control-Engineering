@@ -18,6 +18,7 @@ import type { OrgDeckCard } from '@/lib/api';
 import { EFFORT_CONFIG, IMPACT_CONFIG } from '@/lib/impact-effort';
 import { RECOMMENDATION_TYPE_CONFIG } from '@/lib/recommendation-visuals';
 import { useViewState } from '@/hooks/useViewState';
+import { ManualEntryLink } from './ManualEntryLink';
 import { useVocabulary, usePillarLookup } from '@/hooks/useConfig';
 import { SpotlightBadge } from './SpotlightBadge';
 import { SpotlightCard } from './SpotlightCard';
@@ -119,10 +120,13 @@ export function UpgradeCard({
                   <InfoTooltip content={recommendation.typeDescription} />
                 )}
               </span>
-              {pillarName && (
-                <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
+              {pillarName && recommendation.pillarId && (
+                <ManualEntryLink
+                  target={{ type: 'pillar', id: recommendation.pillarId }}
+                  className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground"
+                >
                   {pillarName}
-                </span>
+                </ManualEntryLink>
               )}
               {recommendation.impact && (
                 <span className={cn('text-xs px-1.5 py-0.5 rounded', IMPACT_CONFIG[recommendation.impact].colorClass)}>

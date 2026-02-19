@@ -200,7 +200,7 @@ function LegendSection({
 }) {
   return (
     <details open={defaultOpen || undefined} className="group">
-      <summary className="cursor-pointer list-none flex items-center gap-2 py-2 select-none">
+      <summary className="list-none flex items-center gap-2 py-2 select-none">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-open:text-foreground transition-colors">
           {title}
         </span>

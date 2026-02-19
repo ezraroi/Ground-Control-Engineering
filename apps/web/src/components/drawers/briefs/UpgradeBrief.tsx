@@ -19,6 +19,7 @@ import {
 import { cn } from '@/lib/utils';
 import { InfoTooltip } from '@/components/ui/tooltip';
 import { useViewState } from '@/hooks/useViewState';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import { useAltitude } from '@/hooks/useAltitude';
 import { useUpgradeBrief, useUpgradeServices } from '@/hooks/useUpgradeBrief';
 import { useVocabulary } from '@/hooks/useConfig';
@@ -323,6 +324,7 @@ function UnblocksSection({ unblocks }: UnblocksSectionProps) {
         {unblocks.rulepacks.map((rulepack) => (
           <ProtocolAccordionItem
             key={rulepack.id}
+            rulepackId={rulepack.id}
             name={rulepack.name ?? rulepack.id}
             description={rulepack.description}
           />
@@ -337,9 +339,11 @@ function UnblocksSection({ unblocks }: UnblocksSectionProps) {
  * Expands to show full description
  */
 function ProtocolAccordionItem({
+  rulepackId,
   name,
   description,
 }: {
+  rulepackId: string;
   name: string;
   description?: string;
 }) {
@@ -353,7 +357,13 @@ function ProtocolAccordionItem({
         className="flex w-full items-center justify-between p-3 text-left hover:bg-secondary/40 transition-colors"
       >
         <div className="min-w-0 flex-1">
-          <h5 className="font-medium text-sm">{name}</h5>
+          <div className="flex items-center gap-1.5">
+            <h5 className="font-medium text-sm">{name}</h5>
+            <ManualEntryLink
+              target={{ type: 'rulepack', id: rulepackId }}
+              variant="icon"
+            />
+          </div>
           {description && (
             <p className="text-xs text-muted-foreground truncate mt-0.5 line-clamp-1">
               {description}

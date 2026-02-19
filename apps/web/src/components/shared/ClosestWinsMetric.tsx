@@ -30,7 +30,7 @@ export function ClosestWinsMetric({
 }: ClosestWinsMetricProps) {
   return (
     <div
-      className={cn('flex flex-col', onClick && 'cursor-pointer hover:opacity-80 transition-opacity')}
+      className={cn('flex flex-col', onClick && 'hover:opacity-80 transition-opacity')}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}

@@ -21,6 +21,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { BadgePill } from '@/components/shared/BadgePill';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import { DrawerShell } from './DrawerShell';
 import { 
   DrawerSection, 
@@ -195,9 +196,20 @@ function OrgLevelTelemetryContent({ evidence, onNavigateToService }: OrgLevelTel
           <span className="uppercase tracking-wide">{evidence.target.type}</span>
           {evidence.impact && <ImpactBadge impact={evidence.impact} />}
         </div>
-        <h3 className="text-base font-medium">
-          {evidence.target.title || evidence.target.id}
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-base font-medium">
+            {evidence.target.title || evidence.target.id}
+          </h3>
+          {(evidence.target.type === 'protocol' || evidence.target.type === 'rule') && (
+            <ManualEntryLink
+              target={{
+                type: evidence.target.type === 'protocol' ? 'rulepack' : 'rule',
+                id: evidence.target.id,
+              }}
+              variant="icon"
+            />
+          )}
+        </div>
       </div>
 
       <DrawerSection title="Conclusion">
@@ -296,6 +308,15 @@ function TelemetryContent({
           <h3 className="text-base font-medium">
             {evidence.target.title || evidence.target.id}
           </h3>
+          {(evidence.target.type === 'protocol' || evidence.target.type === 'rule') && (
+            <ManualEntryLink
+              target={{
+                type: evidence.target.type === 'protocol' ? 'rulepack' : 'rule',
+                id: evidence.target.id,
+              }}
+              variant="icon"
+            />
+          )}
           {evidence.target.type === 'protocol' && evidence.badgeLevel && (
             <BadgePill
               badgeType={evidence.badgeType}
@@ -469,21 +490,29 @@ function RulesList({ rules, onRuleClick, compact = false }: RulesListProps) {
       {rules.map((rule) => {
         const { Icon: StateIcon, colorClass } = getRuleStateVisuals(rule.state);
         return (
-          <button
+          <div
             key={rule.ruleId}
-            type="button"
-            onClick={() => onRuleClick?.(rule.ruleId)}
             className={cn(
-              'flex items-center gap-2 w-full text-left text-sm transition-colors',
+              'flex items-center gap-2 w-full text-sm transition-colors',
               compact
                 ? 'py-1.5 px-2 rounded hover:bg-secondary/30 text-muted-foreground'
                 : 'p-2 rounded-lg border border-border/50 bg-secondary/20 hover:bg-secondary/40',
             )}
           >
-            <StateIcon className={cn('h-4 w-4 shrink-0', colorClass)} />
-            <span className="flex-1 truncate">{rule.title}</span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-          </button>
+            <button
+              type="button"
+              onClick={() => onRuleClick?.(rule.ruleId)}
+              className="flex items-center gap-2 flex-1 min-w-0 text-left"
+            >
+              <StateIcon className={cn('h-4 w-4 shrink-0', colorClass)} />
+              <span className="flex-1 truncate">{rule.title}</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            </button>
+            <ManualEntryLink
+              target={{ type: 'rule', id: rule.ruleId }}
+              variant="icon"
+            />
+          </div>
         );
       })}
     </div>

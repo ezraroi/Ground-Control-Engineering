@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { READINESS_STATE_STYLE } from '@/lib/readiness-visuals';
 import { usePillars, transformPillars } from '@/hooks/useConfig';
 import { useVocabulary } from '@/hooks/useConfig';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import type { ReadinessState } from '@ground-control/shared';
 
 interface PillarReadinessStripProps {
@@ -49,7 +50,9 @@ export function PillarReadinessStrip({ byPillar, className }: PillarReadinessStr
         return (
           <div key={pillar.id} className="flex items-center gap-2">
             <span className={cn('w-2 h-2 rounded-full shrink-0', style.dotClass)} />
-            <span className="text-sm text-muted-foreground">{pillar.name}</span>
+            <ManualEntryLink target={{ type: 'pillar', id: pillar.id }} className="text-sm text-muted-foreground">
+              {pillar.name}
+            </ManualEntryLink>
             {stateLabel && (
               <span className={cn('text-xs font-medium', style.colorClass)}>
                 {stateLabel}

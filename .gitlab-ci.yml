@@ -1,16 +1,18 @@
 # .gitlab-ci.yml
 # Ground Control — CI/CD Pipeline
+#
+# Three pipeline types:
+#   1. MR pipeline        — validate + test + build (quality gate)
+#   2. Master pipeline     — validate + test + build + release (semantic-release creates tag)
+#   3. Tag pipeline        — containerize only (docker build + ECR push with semver tag)
 
 image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/base-images/languages/node:22
 
 variables:
   AF_SERVICE: $CI_PROJECT_NAME
   npm_config_cache: "$CI_PROJECT_DIR/.npm"
-
-include:
-  - project: 'fe/fe-ci'
-    ref: master
-    file: '/ci/containerize.yml'
+  ECR_REGISTRY: "092574054921.dkr.ecr.eu-west-1.amazonaws.com"
+  ECR_IMAGE: "$ECR_REGISTRY/tmp/ground-control-default"
 
 # ── Prevent duplicate pipelines (MR open + branch push) ──────────────────────
 workflow:
@@ -23,8 +25,8 @@ stages:
   - validate
   - test
   - build
-  - containerize
   - release
+  - containerize
 
 # ── Global cache: npm download-cache keyed on lockfile ────────────────────────
 cache:
@@ -39,8 +41,15 @@ cache:
   before_script:
     - npm ci --cache .npm --prefer-offline
 
+# ── Reusable rule: skip on tag pipelines ──────────────────────────────────────
+.skip-on-tag:
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: on_success
+
 # ═════════════════════════════════════════════════════════════════════════════
-# VALIDATE
+# VALIDATE  (MR + master — skip on tags)
 # ═════════════════════════════════════════════════════════════════════════════
 
 commitlint:
@@ -55,23 +64,29 @@ commitlint:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 lint:
-  extends: .node-setup
+  extends:
+    - .node-setup
+    - .skip-on-tag
   stage: validate
   script:
     - npm run lint
 
 typecheck:
-  extends: .node-setup
+  extends:
+    - .node-setup
+    - .skip-on-tag
   stage: validate
   script:
     - npm run typecheck
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TEST
+# TEST  (MR + master — skip on tags)
 # ═════════════════════════════════════════════════════════════════════════════
 
 test:unit:
-  extends: .node-setup
+  extends:
+    - .node-setup
+    - .skip-on-tag
   stage: test
   script:
     - npm run test:unit
@@ -83,6 +98,7 @@ test:unit:
     expire_in: 30 days
 
 test:integration:
+  extends: .skip-on-tag
   stage: test
   services:
     - name: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/remote/dockerhub/library/docker:24.0.6-dind
@@ -110,30 +126,53 @@ test:integration:
     expire_in: 30 days
 
 # ═════════════════════════════════════════════════════════════════════════════
-# BUILD
+# BUILD  (MR + master — skip on tags)
 # ═════════════════════════════════════════════════════════════════════════════
 
 build:
-  extends: .node-setup
+  extends:
+    - .node-setup
+    - .skip-on-tag
   stage: build
   script:
     - npm run build
 
 # ═════════════════════════════════════════════════════════════════════════════
-# CONTAINERIZE  (inherited from fe/fe-ci include)
-# ═════════════════════════════════════════════════════════════════════════════
-# containerize:app is defined by the included ci/containerize.yml template.
-# Builds apps/api/Dockerfile, pushes to ECR with SHA / tag / "latest".
-# Template controls its own rules (default branch + tags).
-
-# ═════════════════════════════════════════════════════════════════════════════
-# RELEASE  (automated versioning — main branch only)
+# RELEASE  (master only — semantic-release creates tag + GitLab Release)
 # ═════════════════════════════════════════════════════════════════════════════
 
 release:
   extends: .node-setup
   stage: release
+  variables:
+    GIT_DEPTH: 0  # Full history + tags needed for semantic-release
   script:
     - npx semantic-release
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CONTAINERIZE  (tag pipeline only — triggered by semantic-release tag push)
+# ═════════════════════════════════════════════════════════════════════════════
+# When semantic-release pushes a tag (e.g. v1.2.3), a new tag pipeline starts.
+# Only this job runs — validate/test/build are skipped (already passed on master).
+
+containerize:
+  stage: containerize
+  image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/remote/dockerhub/library/docker:24.0.6
+  services:
+    - name: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/remote/dockerhub/library/docker:24.0.6-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+  script:
+    - echo "Building image for tag $CI_COMMIT_TAG"
+    - docker build --pull --no-cache -t $ECR_IMAGE:$CI_COMMIT_TAG .
+    - docker tag $ECR_IMAGE:$CI_COMMIT_TAG $ECR_IMAGE:latest
+    - docker push $ECR_IMAGE:$CI_COMMIT_TAG
+    - docker push $ECR_IMAGE:latest
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/

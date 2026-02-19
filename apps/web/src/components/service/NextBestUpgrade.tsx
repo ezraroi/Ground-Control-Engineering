@@ -22,6 +22,7 @@ import { AchievementBadge } from '@/components/shared/AchievementBadge';
 import { IMPACT_CONFIG, EFFORT_CONFIG } from '@/lib/impact-effort';
 import { RECOMMENDATION_TYPE_CONFIG } from '@/lib/recommendation-visuals';
 import { useVocabulary } from '@/hooks/useConfig';
+import { useFlightManual } from '@/hooks/useFlightManual';
 
 interface NextBestUpgradeProps {
   /** Upgrade data */
@@ -53,6 +54,7 @@ export function NextBestUpgrade({
   className,
 }: NextBestUpgradeProps) {
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const { openManual } = useFlightManual();
   const { data: vocabulary } = useVocabulary();
   const evalCoverageTopic = vocabulary?.coachingTopics?.find(t => t.id === 'evaluationCoverage');
 
@@ -206,16 +208,22 @@ export function NextBestUpgrade({
                 <div
                   key={alt.id}
                   onClick={() => onOpenAlternative?.(alt.type, alt.recommendationKey)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { onOpenAlternative?.(alt.type, alt.recommendationKey); } }}
                   className={cn(
                     'flex items-center justify-between p-3 rounded-md',
                     'bg-secondary/30 border border-border/50',
-                    'hover:bg-secondary/50 transition-colors cursor-pointer'
+                    'hover:bg-secondary/50 transition-colors'
                   )}
                 >
                   <div className="flex items-center gap-3">
                     <AltIcon className={cn('h-4 w-4', altVisuals.textColor)} />
                     <span className="text-sm font-medium">{alt.title}</span>
-                    <AchievementBadge achievementType={alt.achievementType} />
+                    <AchievementBadge
+                      achievementType={alt.achievementType}
+                      onClick={() => openManual({ type: 'legend', id: 'vocabulary' }, 'legend')}
+                    />
                     {alt.spotlight && (
                       <SpotlightBadge compact title={alt.spotlight.title} />
                     )}
@@ -293,7 +301,7 @@ function SignalCard({ detail }: { detail: TelemetrySignalDetail }) {
         'rounded-md border border-border/50',
         'bg-secondary/20',
         'transition-colors',
-        hasExpandableContent && 'hover:bg-secondary/30 cursor-pointer',
+        hasExpandableContent && 'hover:bg-secondary/30',
       )}
     >
       <div

@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useInstrumentPopover } from './InstrumentClusterRow';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import type { Circuit, CircuitState } from '@ground-control/shared';
 
 interface CircuitIndicatorProps {
@@ -117,21 +118,30 @@ export function CircuitIndicator({ circuit, onEvidenceClick }: CircuitIndicatorP
           </div>
         )}
 
-        {/* View evidence link */}
-        {onEvidenceClick && (
-          <button
-            type="button"
-            onClick={handleEvidenceClick}
-            className={cn(
-              'flex items-center gap-1 w-full mt-2 pt-1.5',
-              'border-t border-border/50 text-[11px] text-primary',
-              'hover:text-primary/80 transition-colors'
-            )}
-          >
-            <span>View evidence</span>
-            <ChevronRight className="h-3 w-3" />
-          </button>
-        )}
+        {/* Actions */}
+        <div className={cn(
+          'flex items-center gap-3 mt-2 pt-1.5',
+          'border-t border-border/50 text-[11px]',
+        )}>
+          {onEvidenceClick && (
+            <button
+              type="button"
+              onClick={handleEvidenceClick}
+              className="flex items-center gap-1 text-primary hover:text-primary/80 transition-colors"
+            >
+              <span>View evidence</span>
+              <ChevronRight className="h-3 w-3" />
+            </button>
+          )}
+          {circuit.rulepackId && (
+            <ManualEntryLink
+              target={{ type: 'rulepack', id: circuit.rulepackId }}
+              className="text-[11px] text-muted-foreground hover:text-foreground"
+            >
+              View standard
+            </ManualEntryLink>
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

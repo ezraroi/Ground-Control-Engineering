@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useViewState } from '@/hooks/useViewState';
 import { useSpotlightBrief, useSpotlightServices } from '@/hooks/useSpotlight';
 import { useVocabulary } from '@/hooks/useConfig';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
 import { SpotlightBadge } from '@/components/shared/SpotlightBadge';
 import {
   DrawerSection,
@@ -242,7 +243,13 @@ function ProtocolAccordion({ protocol }: { protocol: SpotlightProtocol }) {
         className="flex w-full items-center justify-between p-3 text-left hover:bg-secondary/40 transition-colors"
       >
         <div className="min-w-0 flex-1">
-          <h5 className="font-medium text-sm">{protocol.name}</h5>
+          <div className="flex items-center gap-1.5">
+            <h5 className="font-medium text-sm">{protocol.name}</h5>
+            <ManualEntryLink
+              target={{ type: 'rulepack', id: protocol.id }}
+              variant="icon"
+            />
+          </div>
           {protocol.description && (
             <p className="text-xs text-muted-foreground truncate mt-0.5 line-clamp-1">
               {protocol.description}
@@ -273,7 +280,13 @@ function ProtocolAccordion({ protocol }: { protocol: SpotlightProtocol }) {
                   key={check.ruleId}
                   className="flex items-center justify-between gap-2 text-xs"
                 >
-                  <span className="min-w-0 truncate">{check.title}</span>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className="truncate">{check.title}</span>
+                    <ManualEntryLink
+                      target={{ type: 'rule', id: check.ruleId }}
+                      variant="icon"
+                    />
+                  </div>
                   <span className="text-muted-foreground shrink-0">
                     {check.failingServices != null ? `fails in ${check.failingServices} services` : ''}
                   </span>

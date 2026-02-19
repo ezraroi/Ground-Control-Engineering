@@ -35,7 +35,7 @@ export function ManualNav() {
               'w-full pl-8 pr-3 py-1.5 text-sm rounded-md',
               'bg-muted/50 border border-border/50',
               'placeholder:text-muted-foreground/60',
-              'focus:outline-none focus:ring-1 focus:ring-ring',
+              'focus:outline-hidden focus:ring-1 focus:ring-ring',
             )}
           />
         </div>

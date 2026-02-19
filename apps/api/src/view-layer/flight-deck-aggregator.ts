@@ -717,9 +717,11 @@ export class FlightDeckAggregator {
     const tier = resolveCelebrationTier({ allCircuitsNominal, isFlightReady, allCoresEarned });
     if (!tier) return undefined;
 
+    const requiredCoresRemaining = cores.filter(c => c.requiredForReadiness && c.state !== 'earned').length;
+
     return {
       tier,
-      ...buildCelebrationText({ altitude: 'service', tier, coresEarned, totalCores }),
+      ...buildCelebrationText({ altitude: 'service', tier, coresEarned, totalCores, requiredCoresRemaining }),
     };
   }
 

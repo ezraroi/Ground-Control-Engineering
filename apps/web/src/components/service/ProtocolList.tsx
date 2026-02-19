@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { BadgePill } from '@/components/shared/BadgePill';
 import { AchievementBadge } from '@/components/shared/AchievementBadge';
+import { ManualEntryLink } from '@/components/shared/ManualEntryLink';
+import { useFlightManual } from '@/hooks/useFlightManual';
 import { ProtocolDetail } from './ProtocolDetail';
 import type { ProtocolSummary, ProtocolDetail as ProtocolDetailType, ProtocolState } from '@/hooks/useServices';
 
@@ -184,6 +186,7 @@ function ProtocolCard({
   onClick,
   onEvidence,
 }: ProtocolCardProps) {
+  const { openManual } = useFlightManual();
   const stateConfig = STATE_CONFIG[protocol.state];
   const StateIcon = stateConfig.Icon;
 
@@ -192,7 +195,7 @@ function ProtocolCard({
       className={cn(
         'p-4 rounded-lg',
         'bg-card border border-border',
-        'hover:bg-secondary/30 transition-colors cursor-pointer',
+        'hover:bg-secondary/30 transition-colors',
         isExpanded && 'bg-secondary/30 ring-1 ring-primary/20',
       )}
       onClick={onClick}
@@ -211,7 +214,14 @@ function ProtocolCard({
               'text-sm font-medium',
               !protocol.requiredForReadiness && 'text-muted-foreground',
             )}>{protocol.name}</span>
-            <AchievementBadge achievementType={protocol.achievementType} />
+            <ManualEntryLink
+              target={{ type: 'rulepack', id: protocol.protocolId }}
+              variant="icon"
+            />
+            <AchievementBadge
+              achievementType={protocol.achievementType}
+              onClick={() => openManual({ type: 'legend', id: 'vocabulary' }, 'legend')}
+            />
             <BadgePill
               badgeType={protocol.badgeType}
               badgeLevel={
@@ -286,13 +296,14 @@ interface CompactProtocolRowProps {
 }
 
 function CompactProtocolRow({ protocol, onClick, onEvidence }: CompactProtocolRowProps) {
+  const { openManual } = useFlightManual();
   const stateConfig = STATE_CONFIG[protocol.state];
   const StateIcon = stateConfig.Icon;
   
   return (
     <div
       className={cn(
-        'flex items-center gap-2 py-2 px-3 rounded cursor-pointer',
+        'flex items-center gap-2 py-2 px-3 rounded',
         'hover:bg-secondary/50 transition-colors',
       )}
       onClick={onClick}
@@ -305,7 +316,14 @@ function CompactProtocolRow({ protocol, onClick, onEvidence }: CompactProtocolRo
         'text-sm font-medium truncate flex-1',
         !protocol.requiredForReadiness && 'text-muted-foreground',
       )}>{protocol.name}</span>
-      <AchievementBadge achievementType={protocol.achievementType} />
+      <ManualEntryLink
+        target={{ type: 'rulepack', id: protocol.protocolId }}
+        variant="icon"
+      />
+      <AchievementBadge
+        achievementType={protocol.achievementType}
+        onClick={() => openManual({ type: 'legend', id: 'vocabulary' }, 'legend')}
+      />
       {!protocol.requiredForReadiness && (
         <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium text-muted-foreground/70 bg-muted/50 shrink-0">
           Informational
