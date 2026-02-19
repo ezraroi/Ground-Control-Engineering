@@ -15,8 +15,12 @@ variables:
   ECR_IMAGE: "$ECR_REGISTRY/tmp/ground-control-default"
 
 # ── Prevent duplicate pipelines (MR open + branch push) ──────────────────────
+# Rule 1: skip the redundant master pipeline triggered by semantic-release's
+#          chore(release) commit — the tag pipeline (rule 4) handles the rest.
 workflow:
   rules:
+    - if: $CI_COMMIT_MESSAGE =~ /^chore\(release\)/ && $CI_COMMIT_BRANCH
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG
