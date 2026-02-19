@@ -85,9 +85,9 @@ spec:
                   name: gc-app-secrets
                   key: dd_app_key
             # Constructed URLs — K8s resolves $(VAR) from env vars above
-            # TODO: Replace <RDS_ENDPOINT> and <ELASTICACHE_ENDPOINT> after infra DU provisioning
+            # TODO: Replace <ELASTICACHE_ENDPOINT> after ElastiCache provisioning
             - name: DATABASE_URL
-              value: "postgresql://groundcontrol:$(DB_PASSWORD)@<RDS_ENDPOINT>:5432/groundcontrol?sslmode=require"
+              value: "postgresql://groundcontrol:$(DB_PASSWORD)@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
             - name: REDIS_URL
               value: "rediss://:$(REDIS_AUTH_TOKEN)@<ELASTICACHE_ENDPOINT>:6379"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
