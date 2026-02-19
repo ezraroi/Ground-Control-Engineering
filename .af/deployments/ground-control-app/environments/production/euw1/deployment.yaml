@@ -38,7 +38,7 @@ spec:
       terminationGracePeriodSeconds: 30
       initContainers:
         - name: migrate
-          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/tmp/ground-control-default:v1.0.0
+          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/tmp/ground-control-default:v0.2.0
           command: ["npx", "prisma", "migrate", "deploy"]
           workingDir: /app/apps/api
           env:
