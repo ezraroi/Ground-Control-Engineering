@@ -1,3 +1,10 @@
+## [0.2.2](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.1...v0.2.2) (2026-02-22)
+
+
+### Bug Fixes
+
+* **deps:** update dependency lucide-react to ^0.575.0 ([7e57b0c](https://gitlab.appsflyer.com/Domain/ground-control/commit/7e57b0c41b2809bde2d0a99cb2bdc7e64cee3814))
+
 ## [0.2.1](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.0...v0.2.1) (2026-02-22)
 
 
