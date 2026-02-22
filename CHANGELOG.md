@@ -1,3 +1,9 @@
+## [0.2.5](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.4...v0.2.5) (2026-02-22)
+
+### Bug Fixes
+
+* swagger UI fixing ([25591de](https://gitlab.appsflyer.com/Domain/ground-control/commit/25591de7ec2d9c851b7ea014614de8a3d0d10fc2))
+
 ## [0.2.4](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.3...v0.2.4) (2026-02-22)
 
 ### Bug Fixes
