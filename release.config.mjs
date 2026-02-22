@@ -59,7 +59,7 @@ export default {
           'package-lock.json',
         ],
         message:
-          'chore(release): v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
+          'chore(release): v${nextRelease.version}\n\n${nextRelease.notes}',
       },
     ],
 
