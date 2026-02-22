@@ -269,8 +269,10 @@ async function main() {
     };
   });
 
-  // Register routes
-  await registerRoutes(fastify, config, appContext, protocolMetadata);
+  // Register routes under /api prefix (matches frontend API_BASE = '/api')
+  await fastify.register(async (instance) => {
+    await registerRoutes(instance, config, appContext, protocolMetadata);
+  }, { prefix: '/api' });
 
   // Serve web app static files in production (single-container deployment)
   await registerStaticFiles(fastify);
