@@ -1,3 +1,9 @@
+## [0.2.4](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.3...v0.2.4) (2026-02-22)
+
+### Bug Fixes
+
+* CORS ([9d69b4f](https://gitlab.appsflyer.com/Domain/ground-control/commit/9d69b4ff08c74eb5bce0d553b03a5d983cce83b1))
+
 ## [0.2.3](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.2...v0.2.3) (2026-02-22)
 
 
