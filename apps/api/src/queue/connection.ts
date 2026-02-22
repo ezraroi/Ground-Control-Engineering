@@ -17,20 +17,21 @@ let connectionOptions: RedisConnectionOptions | null = null;
 
 export function getRedisConnectionOptions(): RedisConnectionOptions {
   if (!connectionOptions) {
-    const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
-    const url = new URL(redisUrl);
-    const useTls = url.protocol === 'rediss:';
+    const host = process.env.REDIS_HOST ?? 'localhost';
+    const port = parseInt(process.env.REDIS_PORT ?? '6379', 10);
+    const password = process.env.REDIS_AUTH_TOKEN;
+    const useTls = process.env.REDIS_TLS === 'true';
 
     connectionOptions = {
-      host: url.hostname,
-      port: parseInt(url.port || '6379', 10),
-      ...(url.password && { password: decodeURIComponent(url.password) }),
+      host,
+      port,
+      ...(password && { password }),
       ...(useTls && { tls: {} }),
       maxRetriesPerRequest: null, // Required for BullMQ
     };
 
     logger.info(
-      { host: connectionOptions.host, port: connectionOptions.port, tls: useTls },
+      { host, port, tls: useTls },
       'Redis connection configured',
     );
   }
