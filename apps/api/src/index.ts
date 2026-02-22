@@ -203,8 +203,8 @@ async function main() {
       },
       servers: [
         {
-          url: `http://localhost:${process.env.API_PORT ?? 3001}`,
-          description: 'Local development',
+          url: '/',
+          description: 'Current server',
         },
       ],
       tags: [
