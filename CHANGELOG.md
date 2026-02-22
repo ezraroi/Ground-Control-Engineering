@@ -1,3 +1,10 @@
+## [0.2.3](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.2...v0.2.3) (2026-02-22)
+
+
+### Bug Fixes
+
+* Fixing redis connection SSL ([eaade84](https://gitlab.appsflyer.com/Domain/ground-control/commit/eaade8490237295e0500a05f15c28d589843e9f3))
+
 ## [0.2.2](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.1...v0.2.2) (2026-02-22)
 
 
