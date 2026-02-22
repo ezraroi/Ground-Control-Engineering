@@ -1,3 +1,13 @@
+## [0.2.1](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.0...v0.2.1) (2026-02-22)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @icons-pack/react-simple-icons to v13.11.2 ([c73c39a](https://gitlab.appsflyer.com/Domain/ground-control/commit/c73c39af8f8c0ee102328941564576329a8faa66))
+* **deps:** update dependency @tanstack/react-query to v5.90.21 ([f3f68ae](https://gitlab.appsflyer.com/Domain/ground-control/commit/f3f68ae21597491af8b42c3c48d84b82a57115d9))
+* **deps:** update dependency bullmq to v5.70.0 ([13cacab](https://gitlab.appsflyer.com/Domain/ground-control/commit/13cacabfc4ec3ec5795134c026bcf178cbbb4043))
+* **deps:** update dependency tailwind-merge to v2.6.1 ([f980e89](https://gitlab.appsflyer.com/Domain/ground-control/commit/f980e89d8b9c4a28a144d33c561085ac8f90c3e6))
+
 ## [0.2.0](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.1.0...v0.2.0) (2026-02-19)
 
 ### Features
