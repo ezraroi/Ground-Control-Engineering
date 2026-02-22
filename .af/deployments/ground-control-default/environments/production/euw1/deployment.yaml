@@ -62,11 +62,14 @@ spec:
         - name: migrate
           image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.0
           workingDir: /app/apps/api
+          envFrom:
+            - configMapRef:
+                name: ground-control-config
           command: ["sh", "-c"]
           args:
             - |
               export DB_PASSWORD=$(cat /vault/secrets/db-password)
-              export DATABASE_URL="postgresql://groundcontrol:${DB_PASSWORD}@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
+              export DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=${DB_SSLMODE}"
               npx prisma migrate deploy
       containers:
         - name: main
@@ -90,8 +93,8 @@ spec:
               export DB_PASSWORD=$(cat /vault/secrets/db-password)
               export REDIS_AUTH_TOKEN=$(cat /vault/secrets/redis-auth-token)
               source /vault/secrets/app-secrets
-              export DATABASE_URL="postgresql://groundcontrol:${DB_PASSWORD}@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
-              export REDIS_URL="rediss://:${REDIS_AUTH_TOKEN}@master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com:6379"
+              export DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=${DB_SSLMODE}"
+              export REDIS_URL="rediss://:${REDIS_AUTH_TOKEN}@${REDIS_HOST}:${REDIS_PORT}"
               exec node apps/api/dist/index.js
           # ── Probes ─────────────────────────────────────────────────
           startupProbe:
