@@ -178,5 +178,10 @@ containerize:
     - docker tag $ECR_IMAGE:$CI_COMMIT_TAG $ECR_IMAGE:latest
     - docker push $ECR_IMAGE:$CI_COMMIT_TAG
     - docker push $ECR_IMAGE:latest
+    - echo "Promoting $ECR_IMAGE:$CI_COMMIT_TAG to prd/"
+    - >
+      wget -qO- --header="Content-Type: application/json"
+      --post-data="{\"image_url\":\"$ECR_IMAGE:$CI_COMMIT_TAG\"}"
+      https://ecr-promoter-prd.euw1.pltv2.appsflyer.engineering/promote
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
