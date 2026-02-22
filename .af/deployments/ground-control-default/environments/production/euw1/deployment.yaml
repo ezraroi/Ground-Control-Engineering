@@ -38,12 +38,12 @@ spec:
         vault.hashicorp.com/agent-init-first: "true"
         vault.hashicorp.com/agent-inject-secret-db-password: "secret/rds/gitops-ground-control"
         vault.hashicorp.com/agent-inject-template-db-password: |
-          {{- with secret "rds/gitops-ground-control" -}}
+          {{- with secret "secret/rds/gitops-ground-control" -}}
           {{ .Data.my_vault_secret_key }}
           {{- end }}
         vault.hashicorp.com/agent-inject-secret-redis-auth-token: "secret/platform/gitops-ground-control"
         vault.hashicorp.com/agent-inject-template-redis-auth-token: |
-          {{- with secret "platform/gitops-ground-control" -}}
+          {{- with secret "secret/platform/gitops-ground-control" -}}
           {{ .Data.my_vault_secret_key }}
           {{- end }}
         vault.hashicorp.com/agent-inject-secret-app-secrets: "secret/ground-control"
