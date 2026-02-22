@@ -92,7 +92,7 @@ spec:
               source /vault/secrets/app-secrets
               export DATABASE_URL="postgresql://groundcontrol:${DB_PASSWORD}@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
               export REDIS_URL="rediss://:${REDIS_AUTH_TOKEN}@master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com:6379"
-              exec node dist/main.js
+              exec node apps/api/dist/index.js
           # ── Probes ─────────────────────────────────────────────────
           startupProbe:
             httpGet:
