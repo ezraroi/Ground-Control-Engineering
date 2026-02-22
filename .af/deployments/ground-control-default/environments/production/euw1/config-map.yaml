@@ -26,6 +26,16 @@ data:
   CATALOG_SYNC_INTERVAL_MS: "3600000"
   CATALOG_SYNC_TIMEOUT_MS: "300000"
   VITALITY_LOOKBACK_SCANS: "10"
+  # ── Database connection (non-secret parts) ───────────────
+  DB_HOST: "ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "groundcontrol"
+  DB_USER: "groundcontrol"
+  DB_SSLMODE: "require&uselibpqcompat=true"
+  # ── Redis connection (non-secret parts) ─────────────────
+  REDIS_HOST: "master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com"
+  REDIS_PORT: "6379"
+  # ── Observability ───────────────────────────────────────
   OTEL_METRICS_ENABLED: "true"
   OTEL_SERVICE_NAME: "ground-control-default"
   OTEL_EXPORT_INTERVAL_MS: "60000"
