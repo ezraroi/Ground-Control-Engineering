@@ -49,9 +49,9 @@ spec:
         vault.hashicorp.com/agent-inject-secret-app-secrets: "secret/ground-control"
         vault.hashicorp.com/agent-inject-template-app-secrets: |
           {{- with secret "secret/ground-control" -}}
-          GITLAB_TOKEN={{ .Data.gitlab_token }}
-          DD_API_KEY={{ .Data.dd_api_key }}
-          DD_APP_KEY={{ .Data.dd_app_key }}
+          export GITLAB_TOKEN={{ .Data.gitlab_token }}
+          export DD_API_KEY={{ .Data.dd_api_key }}
+          export DD_APP_KEY={{ .Data.dd_app_key }}
           {{- end }}
       name: ground-control-default
     spec:
