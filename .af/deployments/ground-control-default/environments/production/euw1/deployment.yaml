@@ -31,6 +31,28 @@ spec:
         platform.appsflyer.com/deployment_type: main
         platform.appsflyer.com/project: ground-control
         tags.datadoghq.com/service: ground-control
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/namespace: "vault"
+        vault.hashicorp.com/role: "n8s-service"
+        vault.hashicorp.com/agent-init-first: "true"
+        vault.hashicorp.com/agent-inject-secret-db-password: "rds/gitops-ground-control"
+        vault.hashicorp.com/agent-inject-template-db-password: |
+          {{- with secret "rds/gitops-ground-control" -}}
+          {{ .Data.my_vault_secret_key }}
+          {{- end }}
+        vault.hashicorp.com/agent-inject-secret-redis-auth-token: "platform/gitops-ground-control"
+        vault.hashicorp.com/agent-inject-template-redis-auth-token: |
+          {{- with secret "platform/gitops-ground-control" -}}
+          {{ .Data.my_vault_secret_key }}
+          {{- end }}
+        vault.hashicorp.com/agent-inject-secret-app-secrets: "secret/ground-control"
+        vault.hashicorp.com/agent-inject-template-app-secrets: |
+          {{- with secret "secret/ground-control" -}}
+          GITLAB_TOKEN={{ .Data.gitlab_token }}
+          DD_API_KEY={{ .Data.dd_api_key }}
+          DD_APP_KEY={{ .Data.dd_app_key }}
+          {{- end }}
       name: ground-control-default
     spec:
       automountServiceAccountToken: true
@@ -39,71 +61,38 @@ spec:
       initContainers:
         - name: migrate
           image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.0
-          command: ["npx", "prisma", "migrate", "deploy"]
           workingDir: /app/apps/api
-          env:
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-infra-credentials
-                  key: db_password
-            - name: DATABASE_URL
-              value: "postgresql://groundcontrol:$(DB_PASSWORD)@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
+          command: ["sh", "-c"]
+          args:
+            - |
+              export DB_PASSWORD=$(cat /vault/secrets/db-password)
+              export DATABASE_URL="postgresql://groundcontrol:${DB_PASSWORD}@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
+              npx prisma migrate deploy
       containers:
         - name: main
           image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.0
           ports:
             - containerPort: 8080
               protocol: TCP
-          # ── Environment: ConfigMap (non-secret config) ──────────────
           envFrom:
             - configMapRef:
                 name: ground-control-config
-          # ── Environment: Secrets + constructed URLs ─────────────────
           env:
-            # Downward API — node IP for OTEL collector DaemonSet
             - name: HOST_IP
               valueFrom:
                 fieldRef:
                   fieldPath: status.hostIP
-            # Secrets from Vault via ExternalSecret
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-infra-credentials
-                  key: db_password
-            - name: REDIS_AUTH_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-infra-credentials
-                  key: redis_auth_token
-            - name: BACKSTAGE_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-secrets
-                  key: backstage_token
-            - name: GITLAB_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-secrets
-                  key: gitlab_token
-            - name: DD_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-secrets
-                  key: dd_api_key
-            - name: DD_APP_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: gc-app-secrets
-                  key: dd_app_key
-            # Constructed URLs — K8s resolves $(VAR) from env vars above
-            - name: DATABASE_URL
-              value: "postgresql://groundcontrol:$(DB_PASSWORD)@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
-            - name: REDIS_URL
-              value: "rediss://:$(REDIS_AUTH_TOKEN)@master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com:6379"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://$(HOST_IP):55681/v1/metrics"
+          command: ["sh", "-c"]
+          args:
+            - |
+              export DB_PASSWORD=$(cat /vault/secrets/db-password)
+              export REDIS_AUTH_TOKEN=$(cat /vault/secrets/redis-auth-token)
+              source /vault/secrets/app-secrets
+              export DATABASE_URL="postgresql://groundcontrol:${DB_PASSWORD}@ground-control-db.cy6wyn6msjpj.eu-west-1.rds.amazonaws.com:5432/groundcontrol?sslmode=require"
+              export REDIS_URL="rediss://:${REDIS_AUTH_TOKEN}@master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com:6379"
+              exec node dist/main.js
           # ── Probes ─────────────────────────────────────────────────
           startupProbe:
             httpGet:
