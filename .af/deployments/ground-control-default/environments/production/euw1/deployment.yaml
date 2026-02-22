@@ -94,7 +94,6 @@ spec:
               export REDIS_AUTH_TOKEN=$(cat /vault/secrets/redis-auth-token)
               source /vault/secrets/app-secrets
               export DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=${DB_SSLMODE}"
-              export REDIS_URL="rediss://:${REDIS_AUTH_TOKEN}@${REDIS_HOST}:${REDIS_PORT}"
               exec node apps/api/dist/index.js
           # ── Probes ─────────────────────────────────────────────────
           startupProbe:

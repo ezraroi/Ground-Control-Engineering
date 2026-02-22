@@ -35,6 +35,7 @@ data:
   # ── Redis connection (non-secret parts) ─────────────────
   REDIS_HOST: "master.ground-control-redis.d06nnh.euw1.cache.amazonaws.com"
   REDIS_PORT: "6379"
+  REDIS_TLS: "true"
   # ── Observability ───────────────────────────────────────
   OTEL_METRICS_ENABLED: "true"
   OTEL_SERVICE_NAME: "ground-control-default"

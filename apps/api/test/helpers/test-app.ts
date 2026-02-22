@@ -39,11 +39,12 @@ export interface TestAppContext {
  * - Disables logging for cleaner test output
  */
 export async function buildTestApp(): Promise<TestAppContext> {
-  const { databaseUrl, redisUrl } = loadTestEnv();
+  const { databaseUrl, redisHost, redisPort } = loadTestEnv();
 
   // Set env vars for components that read from process.env
   process.env.DATABASE_URL = databaseUrl;
-  process.env.REDIS_URL = redisUrl;
+  process.env.REDIS_HOST = redisHost;
+  process.env.REDIS_PORT = redisPort;
   process.env.SKIP_CATALOG_SYNC = 'true';
   process.env.SKIP_WORKER = 'true';
 

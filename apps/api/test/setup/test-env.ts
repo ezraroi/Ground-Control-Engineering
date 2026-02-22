@@ -11,7 +11,7 @@ const __dirname = dirname(__filename);
 /**
  * Load test environment variables from global setup
  */
-export function loadTestEnv(): { databaseUrl: string; redisUrl: string } {
+export function loadTestEnv(): { databaseUrl: string; redisHost: string; redisPort: string } {
   const envPath = join(__dirname, '.test-env');
   
   try {
@@ -26,7 +26,8 @@ export function loadTestEnv(): { databaseUrl: string; redisUrl: string } {
     
     return {
       databaseUrl: env.DATABASE_URL,
-      redisUrl: env.REDIS_URL,
+      redisHost: env.REDIS_HOST,
+      redisPort: env.REDIS_PORT,
     };
   } catch {
     throw new Error(

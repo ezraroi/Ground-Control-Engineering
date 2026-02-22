@@ -37,11 +37,12 @@ export async function setup() {
   console.log('  📦 Starting Redis...');
   redisContainer = await new RedisContainer(ciImage('redis:7-alpine')).start();
   
-  const redisUrl = redisContainer.getConnectionUrl();
-  console.log(`  ✅ Redis ready at ${redisContainer.getHost()}:${redisContainer.getPort()}`);
+  const redisHost = redisContainer.getHost();
+  const redisPort = redisContainer.getPort();
+  console.log(`  ✅ Redis ready at ${redisHost}:${redisPort}`);
 
   // Write env file for tests to read
-  const envContent = `DATABASE_URL=${databaseUrl}\nREDIS_URL=${redisUrl}\n`;
+  const envContent = `DATABASE_URL=${databaseUrl}\nREDIS_HOST=${redisHost}\nREDIS_PORT=${redisPort}\n`;
   const envPath = join(__dirname, '.test-env');
   mkdirSync(dirname(envPath), { recursive: true });
   writeFileSync(envPath, envContent);
