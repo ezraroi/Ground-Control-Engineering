@@ -465,3 +465,4 @@ Ground Control's domain model, evaluation pipeline, scoring algorithms, and UX p
 | [Mission Map Spec](documents/Ground%20Control%20%E2%80%94%20Mission%20Map%20%28Main%20View%29%20V2.md) | Organization-level view specification |
 | [Squad Console Spec](documents/Ground%20Control%20%E2%80%94%20Squad%20Console%20%28Team%20View%29%20V2.md) | Team-level view specification |
 | [Tests Philosophy](documents/Ground%20Control%20Tests%20Philosophy.md) | Testing strategy and conventions |
+
