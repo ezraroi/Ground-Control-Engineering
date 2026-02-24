@@ -86,6 +86,7 @@ export interface PipelineJobInfo {
   name: string;
   status: string;
   retried: boolean;
+  stageName: string | null;
 }
 
 /**
@@ -193,6 +194,7 @@ export interface GraphQLPipelineNode {
     nodes: Array<{
       name: string;
       retried: boolean;
+      stage: { name: string } | null;
     }>;
   };
 }
@@ -565,6 +567,7 @@ export class GitLabClient {
         name: String(j.name ?? ''),
         status: String(j.status ?? ''),
         retried: Boolean((j as { retried?: boolean }).retried ?? false),
+        stageName: (j as { stage?: string }).stage ?? null,
       }));
 
       logger.debug({ projectPath, pipelineId, jobCount: results.length }, 'Pipeline jobs fetched');
@@ -768,6 +771,7 @@ export class GitLabClient {
           nodes {
             name
             retried
+            stage { name }
           }
         }
       }
@@ -833,6 +837,7 @@ export class GitLabClient {
         name: j.name,
         status: '', // Not needed for flakiness detection
         retried: j.retried,
+        stageName: j.stage?.name ?? null,
       })),
     };
   }

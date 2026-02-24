@@ -7,6 +7,7 @@ import {
   selectDefaultBranchPipeline,
   isPipelineClean,
   isEvaluableStatus,
+  isRunnerJob,
 } from '../../../src/engine/collectors/ci/types.js';
 import {
   pNearestRank,
@@ -182,6 +183,40 @@ describe('isEvaluableStatus', () => {
 
   it('returns false for pending', () => {
     expect(isEvaluableStatus('pending')).toBe(false);
+  });
+});
+
+// ============================================================
+// isRunnerJob Tests
+// ============================================================
+
+describe('isRunnerJob', () => {
+  it('returns true for stage "test"', () => {
+    expect(isRunnerJob({ name: 'test' })).toBe(true);
+  });
+
+  it('returns true for stage "validate"', () => {
+    expect(isRunnerJob({ name: 'validate' })).toBe(true);
+  });
+
+  it('returns true for stage "containerize"', () => {
+    expect(isRunnerJob({ name: 'containerize' })).toBe(true);
+  });
+
+  it('returns true for stage "build"', () => {
+    expect(isRunnerJob({ name: 'build' })).toBe(true);
+  });
+
+  it('returns true for stage "deploy"', () => {
+    expect(isRunnerJob({ name: 'deploy' })).toBe(true);
+  });
+
+  it('returns false for stage "external"', () => {
+    expect(isRunnerJob({ name: 'external' })).toBe(false);
+  });
+
+  it('returns true for null stage (defensive: treat unknown as runner job)', () => {
+    expect(isRunnerJob(null)).toBe(true);
   });
 });
 

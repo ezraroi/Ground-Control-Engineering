@@ -1658,7 +1658,7 @@ The CI/CD layer integrates with GitLab to collect pipeline performance and stabi
 * Fetch last N merged MRs targeting default branch.
 * Resolve each MR to its merge-result commit SHA (merge_commit_sha ?? squash_commit_sha ?? sha).
 * Find the pipeline that ran on the default branch for that SHA.
-* Fetch pipeline jobs to detect retries (flakiness signal).
+* Fetch pipeline jobs to detect retries (flakiness signal). Excludes external-stage jobs (DaaS health checks, security scanners) from flakiness detection — only runner-executed jobs are measured.
 * Decide and emit: success vs COLLECTOR_FAILED vs NOT_APPLICABLE.
 
 ### Design Guidelines
@@ -1696,7 +1696,7 @@ The CI/CD layer integrates with GitLab to collect pipeline performance and stabi
 ### Role & Responsibilities
 
 * Read `CiData` from context.
-* Count clean merges (pipeline.isClean === true).
+* Count clean merges (pipeline.isClean === true). A merge is clean when the pipeline succeeded and no runner-executed jobs were retried (external-stage jobs are excluded from this count).
 * Calculate clean rate (cleanMerges / totalMerges).
 * Return cleanRate in observedValue for threshold evaluation by Enricher.
 * Include flakyEvents in observedValue for explainability.

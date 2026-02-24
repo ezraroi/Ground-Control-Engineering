@@ -174,6 +174,16 @@ export function isEvaluableStatus(status: string): boolean {
 }
 
 /**
+ * Whether a job is a runner-executed job (not an external integration).
+ * External-stage jobs (DaaS health checks, Wiz scanners, etc.) are pushed
+ * into GitLab by external systems — they don't reflect team CI quality.
+ * Null stage is treated as runner job (defensive: don't silently exclude).
+ */
+export function isRunnerJob(stage: { name: string } | null): boolean {
+  return stage?.name !== 'external';
+}
+
+/**
  * Determine if a pipeline run was "clean" (no flakiness)
  * 
  * A clean run means:

@@ -24,6 +24,7 @@ import {
   selectDefaultBranchPipeline,
   isPipelineClean,
   isEvaluableStatus,
+  isRunnerJob,
 } from './types.js';
 import { createLogger } from '../../../lib/logger.js';
 
@@ -332,8 +333,10 @@ export class CiCollector implements Collector<CiData> {
         continue;
       }
 
-      // Extract flaky jobs (retried: true)
-      const retriedJobs = originalPipeline.jobs.nodes.filter(j => j.retried);
+      // Extract flaky jobs: retried runner-executed jobs only (external-stage jobs excluded)
+      const retriedJobs = originalPipeline.jobs.nodes.filter(
+        j => j.retried && isRunnerJob(j.stage)
+      );
       const flakyJobNames = Array.from(new Set(retriedJobs.map(j => j.name)));
 
       // Determine if pipeline was clean

@@ -7,8 +7,9 @@
 id: ci_stability
 name: Reliable CI
 description: |
-  Tracks first-try pass consistency across recent merges. The clean rate reflects how often changes 
-  land cleanly without retries—an indicator of test reliability and CI health.
+  Tracks first-try pass consistency across recent merges. Only runner-executed jobs are measured—external-stage 
+  integrations (DaaS health checks, security scanners) are excluded. The clean rate reflects how often changes
+  land cleanly without retries, an indicator of test reliability and CI health.
 pillarId: delivery_confidence
 weight: 80
 
@@ -41,7 +42,7 @@ rules:
   - ruleId: change_stability_rate
     name: First-try pass rate (clean merges)
     checkId: ci_change_stability
-    # A "clean" merge = pipeline success AND no retried jobs
+    # A "clean" merge = pipeline success AND no retried runner-executed jobs (external-stage jobs excluded)
     # TRUTH vs MEANING: Check returns cleanRate, threshold below judges PASS/FAIL
     threshold:
       field: cleanRate
