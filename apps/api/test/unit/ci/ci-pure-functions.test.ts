@@ -6,6 +6,7 @@ import {
   resolveCommitSha,
   selectDefaultBranchPipeline,
   isPipelineClean,
+  isEvaluableStatus,
 } from '../../../src/engine/collectors/ci/types.js';
 import {
   pNearestRank,
@@ -147,6 +148,40 @@ describe('isPipelineClean', () => {
 
   it('returns false for failed with retried jobs', () => {
     expect(isPipelineClean('failed', ['build', 'test'])).toBe(false);
+  });
+
+  it('returns false for skipped status', () => {
+    expect(isPipelineClean('skipped', [])).toBe(false);
+  });
+});
+
+// ============================================================
+// isEvaluableStatus Tests
+// ============================================================
+
+describe('isEvaluableStatus', () => {
+  it('returns true for success', () => {
+    expect(isEvaluableStatus('success')).toBe(true);
+  });
+
+  it('returns true for failed', () => {
+    expect(isEvaluableStatus('failed')).toBe(true);
+  });
+
+  it('returns false for skipped', () => {
+    expect(isEvaluableStatus('skipped')).toBe(false);
+  });
+
+  it('returns false for canceled', () => {
+    expect(isEvaluableStatus('canceled')).toBe(false);
+  });
+
+  it('returns false for running', () => {
+    expect(isEvaluableStatus('running')).toBe(false);
+  });
+
+  it('returns false for pending', () => {
+    expect(isEvaluableStatus('pending')).toBe(false);
   });
 });
 
