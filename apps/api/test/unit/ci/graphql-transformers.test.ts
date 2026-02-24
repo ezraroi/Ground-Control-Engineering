@@ -121,9 +121,9 @@ describe('GraphQL Pipeline Node Shape', () => {
     const node = createPipelineNode({
       jobs: {
         nodes: [
-          { name: 'test', retried: false },
-          { name: 'build', retried: true },
-          { name: 'lint', retried: false },
+          { name: 'test', retried: false, stage: { name: 'test' } },
+          { name: 'build', retried: true, stage: { name: 'build' } },
+          { name: 'lint', retried: false, stage: { name: 'validate' } },
         ],
       },
     });
@@ -131,6 +131,25 @@ describe('GraphQL Pipeline Node Shape', () => {
     const retriedJobs = node.jobs.nodes.filter(j => j.retried);
     expect(retriedJobs).toHaveLength(1);
     expect(retriedJobs[0].name).toBe('build');
+  });
+
+  it('extracts only runner-job retries, ignoring external stage jobs', () => {
+    const node = createPipelineNode({
+      jobs: {
+        nodes: [
+          { name: 'test', retried: true, stage: { name: 'test' } },
+          { name: 'Healthy/daas-deploy', retried: true, stage: { name: 'external' } },
+          { name: 'Synced/daas-deploy', retried: true, stage: { name: 'external' } },
+          { name: 'build', retried: false, stage: { name: 'build' } },
+        ],
+      },
+    });
+
+    const retriedRunnerJobs = node.jobs.nodes.filter(
+      j => j.retried && j.stage?.name !== 'external'
+    );
+    expect(retriedRunnerJobs).toHaveLength(1);
+    expect(retriedRunnerJobs[0].name).toBe('test');
   });
 });
 
@@ -240,15 +259,14 @@ describe('Pipeline selection with GraphQL data shape', () => {
       path: '/org/project/-/pipelines/123',
       jobs: {
         nodes: [
-          { name: 'test', retried: false },
-          { name: 'build', retried: true },
-          { name: 'lint', retried: false },
-          { name: 'test', retried: true }, // Duplicate name, different retried status
+          { name: 'test', retried: false, stage: { name: 'test' } },
+          { name: 'build', retried: true, stage: { name: 'build' } },
+          { name: 'lint', retried: false, stage: { name: 'validate' } },
+          { name: 'test', retried: true, stage: { name: 'test' } },
         ],
       },
     };
 
-    // Same logic as transformGraphQLToMergeEvents
     const retriedJobs = graphqlPipeline.jobs.nodes.filter(j => j.retried);
     const flakyJobNames = Array.from(new Set(retriedJobs.map(j => j.name)));
 
