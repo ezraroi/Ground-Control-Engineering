@@ -60,7 +60,7 @@ spec:
       terminationGracePeriodSeconds: 30
       initContainers:
         - name: migrate
-          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.6
+          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.7
           workingDir: /app/apps/api
           envFrom:
             - configMapRef:
@@ -73,7 +73,7 @@ spec:
               npx prisma migrate deploy
       containers:
         - name: main
-          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.6
+          image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:v0.2.7
           ports:
             - containerPort: 8080
               protocol: TCP
