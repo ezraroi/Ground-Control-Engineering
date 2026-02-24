@@ -5,7 +5,6 @@ import type { ServiceIdentity } from '../../../domain/entities/service.js';
 import type { Collector, CollectorResult } from '../../../domain/interfaces/collector.js';
 import type {
   GitLabClient,
-  PipelineInfo,
   GraphQLMergeRequestNode,
   GraphQLPipelineNode,
 } from '../git/providers/gitlab/gitlab-client.js';
@@ -24,6 +23,7 @@ import {
   resolveCommitSha,
   selectDefaultBranchPipeline,
   isPipelineClean,
+  isEvaluableStatus,
 } from './types.js';
 import { createLogger } from '../../../lib/logger.js';
 
@@ -87,8 +87,11 @@ class HttpCallTracker {
   }
 }
 
-/** Default window size (number of merges to evaluate) */
-const DEFAULT_WINDOW_SIZE = 20;
+/** Default window size (number of evaluable merges to include) */
+const DEFAULT_WINDOW_SIZE = 10;
+
+/** Over-fetch multiplier to ensure enough evaluable pipelines after filtering out skipped/canceled */
+const FETCH_MULTIPLIER = 3;
 
 /** Maximum concurrency for hydrating MRs (avoid rate limits) */
 const HYDRATION_CONCURRENCY = 5;
@@ -171,7 +174,7 @@ export class CiCollector implements Collector<CiData> {
       // ============================================================
       const { defaultBranch, mergeRequests: graphqlMRs } = await httpTracker.track(
         'graphql_getCIData',
-        () => this.gitlabClient.getCIDataGraphQL(projectPath, this.windowSize),
+        () => this.gitlabClient.getCIDataGraphQL(projectPath, this.windowSize * FETCH_MULTIPLIER),
         `/api/graphql`
       );
 
@@ -216,18 +219,18 @@ export class CiCollector implements Collector<CiData> {
         defaultBranch
       );
 
-      // Sort by mergedAt DESC (newest first)
+      // Sort by mergedAt DESC (newest first) and take the evaluable window
       mergeEvents.sort((a, b) =>
         new Date(b.mergedAt).getTime() - new Date(a.mergedAt).getTime()
       );
+      const evaluableEvents = mergeEvents.slice(0, this.windowSize);
 
       const data: CiData = {
         source: 'gitlab_native',
         defaultBranch,
         windowSize: this.windowSize,
-        mergeEvents,
+        mergeEvents: evaluableEvents,
         collectedAt: new Date().toISOString(),
-        // Include HTTP context for evidence (now tracking GraphQL calls)
         _httpContext: httpTracker.getAggregatedContext(),
       };
 
@@ -235,9 +238,10 @@ export class CiCollector implements Collector<CiData> {
         {
           serviceId: service.id,
           totalMRs: graphqlMRs.length,
-          resolvedEvents: mergeEvents.length,
-          cleanEvents: mergeEvents.filter(e => e.pipeline.isClean).length,
-          apiCalls: 2, // GraphQL optimization: only 2 calls total
+          evaluableEvents: mergeEvents.length,
+          windowedEvents: evaluableEvents.length,
+          cleanEvents: evaluableEvents.filter(e => e.pipeline.isClean).length,
+          apiCalls: 2,
         },
         'CI data collected successfully via GraphQL'
       );
@@ -310,11 +314,11 @@ export class CiCollector implements Collector<CiData> {
         continue;
       }
 
-      // Only process terminal statuses
-      if (!this.isTerminalStatus(selectedPipeline.status as PipelineInfo['status'])) {
+      // Only process evaluable statuses (success/failed); skip skipped/canceled/running/pending
+      if (!isEvaluableStatus(selectedPipeline.status)) {
         logger.debug(
           { mrIid: mr.iid, pipelineId: selectedPipeline.id, status: selectedPipeline.status },
-          'Pipeline not in terminal state - skipping'
+          'Pipeline not evaluable (skipped/canceled/in-progress) - excluding from window'
         );
         continue;
       }
@@ -452,11 +456,11 @@ export class CiCollector implements Collector<CiData> {
       return null;
     }
 
-    // Only process terminal pipeline statuses
-    if (!this.isTerminalStatus(selectedPipeline.status)) {
+    // Only process evaluable pipeline statuses (success/failed)
+    if (!isEvaluableStatus(selectedPipeline.status)) {
       logger.debug(
         { mrIid: mr.iid, pipelineId: selectedPipeline.id, status: selectedPipeline.status },
-        'Pipeline not in terminal state - skipping'
+        'Pipeline not evaluable (skipped/canceled/in-progress) - excluding from window'
       );
       return null;
     }
@@ -492,10 +496,4 @@ export class CiCollector implements Collector<CiData> {
     };
   }
 
-  /**
-   * Check if pipeline status is terminal (not running/pending)
-   */
-  private isTerminalStatus(status: PipelineInfo['status']): boolean {
-    return ['success', 'failed', 'canceled', 'skipped'].includes(status);
-  }
 }

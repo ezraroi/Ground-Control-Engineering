@@ -23,7 +23,7 @@ export interface CiCollectorConfig {
  * Pipeline status from GitLab
  * We only care about terminal statuses for evaluation
  */
-export type PipelineStatus = 'success' | 'failed' | 'canceled' | 'skipped';
+export type PipelineStatus = 'success' | 'failed';
 
 /**
  * Pipeline information for a merge event
@@ -99,7 +99,7 @@ export interface CiData {
   source: 'gitlab_native';
   /** Default branch name (e.g., 'main', 'master') */
   defaultBranch: string;
-  /** Configured window size (how many merges we tried to fetch) */
+  /** Evaluable window size (how many merges with real pipeline results) */
   windowSize: number;
   /** Resolved merge events (after filtering to those with pipelines) */
   mergeEvents: MergeEvent[];
@@ -161,6 +161,16 @@ export function selectDefaultBranchPipeline<T extends { ref: string; createdAt: 
   });
   
   return sorted[0];
+}
+
+/**
+ * Whether a pipeline status represents an evaluable result.
+ * Only success and failed pipelines produce CI evidence.
+ * Skipped/canceled/running/pending pipelines are excluded — they
+ * tell us nothing about stability.
+ */
+export function isEvaluableStatus(status: string): boolean {
+  return status === 'success' || status === 'failed';
 }
 
 /**

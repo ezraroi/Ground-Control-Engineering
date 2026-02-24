@@ -29,7 +29,7 @@ function createMockCiCollector(scenario: CiScenario): Collector<CiData> {
   const mockData: CiData = {
     source: 'gitlab_native',
     defaultBranch: 'main',
-    windowSize: 20,
+    windowSize: 10,
     mergeEvents: scenario.mergeEvents,
     collectedAt: new Date().toISOString(),
   };
@@ -410,6 +410,46 @@ describe('CI Stability Pipeline Integration', () => {
       };
       expect(observed.cleanRate).toBe(0.8); // 8/10 = 80%, below 90% threshold
       expect(observed.flakyEvents).toHaveLength(2);
+    });
+  });
+
+  describe('Mixed scenario with skipped pipelines excluded at collector level', () => {
+    beforeEach(() => {
+      // Simulates the real-world case: collector already filtered out skipped pipelines,
+      // so only evaluable events (success/failed) reach the check.
+      // 9 clean + 1 flaky = 90% clean rate, which meets the 90% threshold.
+      setupPipeline({
+        mergeEvents: [
+          ...Array.from({ length: 9 }, (_, i) =>
+            createMergeEvent(i + 1, 'success', 300, true)
+          ),
+          createMergeEvent(10, 'success', 400, false, ['test-job']),
+        ],
+      });
+    });
+
+    it('produces PASS badge when 9/10 clean (90% meets threshold) - skipped not counted', async () => {
+      const snapshot = await orchestrator.evaluate(service);
+
+      const ciStability = snapshot.rulepackResults.find(r => r.rulepackId === 'ci_stability');
+      expect(ciStability).toBeDefined();
+
+      expect(ciStability?.badge.badgeLevel).toBe('PASS');
+      expect(ciStability?.badge.baselineMet).toBe(true);
+      expect(ciStability?.rulepackScore).toBe(100);
+
+      const stabilityCheck = ciStability?.checks.find(c => c.checkId === 'ci_change_stability');
+      const observed = stabilityCheck?.observedValue as {
+        cleanRate: number;
+        cleanMerges: number;
+        totalMerges: number;
+        flakyEvents: Array<{ mrIid: number; flakyJobs: string[] }>;
+      };
+
+      expect(observed.cleanRate).toBe(0.9);
+      expect(observed.cleanMerges).toBe(9);
+      expect(observed.totalMerges).toBe(10);
+      expect(observed.flakyEvents).toHaveLength(1);
     });
   });
 });
