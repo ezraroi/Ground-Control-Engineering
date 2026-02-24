@@ -1,3 +1,9 @@
+## [0.2.6](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.5...v0.2.6) (2026-02-24)
+
+### Bug Fixes
+
+* fix GitLab CI Skipped pipelines ([37f3cd7](https://gitlab.appsflyer.com/Domain/ground-control/commit/37f3cd78fee29b1178f32ebaeeb73a0bdc52d167))
+
 ## [0.2.5](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.4...v0.2.5) (2026-02-22)
 
 ### Bug Fixes
