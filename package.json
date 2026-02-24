@@ -1,6 +1,6 @@
 {
   "name": "ground-control",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "description": "A technical platform designed to foster engineering excellence through standardized measurement and coaching.",
   "workspaces": [

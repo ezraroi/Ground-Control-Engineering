@@ -1,3 +1,9 @@
+## [0.2.7](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.6...v0.2.7) (2026-02-24)
+
+### Bug Fixes
+
+* Exclude External-Stage Jobs from CI Stability Measurement ([cc2af71](https://gitlab.appsflyer.com/Domain/ground-control/commit/cc2af7133aa9508416c819aafdaaa86586ea338b))
+
 ## [0.2.6](https://gitlab.appsflyer.com/Domain/ground-control/compare/v0.2.5...v0.2.6) (2026-02-24)
 
 ### Bug Fixes
