@@ -49,6 +49,15 @@ export default {
     // Bump package.json version (no npm publish — private monorepo)
     ['@semantic-release/npm', { npmPublish: false }],
 
+    // Update deployment.yaml with new version before git commit
+    [
+      '@semantic-release/exec',
+      {
+        prepareCmd:
+          'sed -i "s|ground-control-default:v[0-9]*\\.[0-9]*\\.[0-9]*|ground-control-default:v${nextRelease.version}|g" .af/deployments/ground-control-default/environments/production/euw1/deployment.yaml',
+      },
+    ],
+
     // Commit updated files back to the repo
     [
       '@semantic-release/git',
@@ -57,6 +66,7 @@ export default {
           'CHANGELOG.md',
           'package.json',
           'package-lock.json',
+          '.af/deployments/ground-control-default/environments/production/euw1/deployment.yaml',
         ],
         message:
           'chore(release): v${nextRelease.version}\n\n${nextRelease.notes}',

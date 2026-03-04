@@ -247,9 +247,19 @@ The tag pipeline is triggered automatically when semantic-release pushes a new t
 4. semantic-release then:
    - Updates `package.json` version
    - Generates `CHANGELOG.md`
+   - Updates the production deployment manifest (`.af/deployments/ground-control-default/environments/production/euw1/deployment.yaml`) with the new image version
    - Commits these files back to `master` (with `[skip ci]`)
    - Creates a git tag (e.g. `v1.2.3`)
    - Creates a GitLab Release with auto-generated notes
+
+### Automatic Production Deployment
+
+When the release commit is pushed to `master`, the deployment manifest is updated with the new image version. This means **merging to master triggers an automatic production deployment** once the Docker image is built and pushed to ECR.
+
+The deployment manifest update changes both the init container and main container images:
+```yaml
+image: 092574054921.dkr.ecr.eu-west-1.amazonaws.com/prd/ground-control-default:vX.Y.Z
+```
 
 ### Docker Image Tagging
 
